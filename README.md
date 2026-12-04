@@ -96,8 +96,8 @@ PoliForge is licensed under the [GNU Affero General Public License, version 3 or
 (`AGPL-3.0-or-later`). Anyone may use, copy and change it, on the same terms. If you change
 PoliForge and let others use it over a network, you must offer them your changed source code
 under the same license. That keeps PoliForge and its improvements open: nobody can offer others a
-closed, changed version. Why we chose it: [decision 0001](docs/decisions/0001-license.md). This summary is
-not legal advice; the [license text](LICENSE) is what applies.
+closed, changed version. Why we chose it: [decision 0001](docs/decisions/0001-license.md). This
+summary is not legal advice; the [license text](LICENSE) is what applies.
 
 ---
 

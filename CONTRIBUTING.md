@@ -66,7 +66,7 @@ Each microservice will have its own README with setup instructions. In general:
 
 ## ⚖️ Code of Conduct
 
-We follow the [Contributor Covenant 3.0](CODE_OF_CONDUCT.md). It says what's expected and how to report a problem. Respect and inclusion are non-negotiable. The goal is to empower people to build tools that empower others.
+We follow the [Contributor Covenant 3.0](CODE_OF_CONDUCT.md). It says what's expected and how to report a problem. Why we chose it: [decision 0001](docs/decisions/0001-license.md). Respect and inclusion are non-negotiable. The goal is to empower people to build tools that empower others.
 
 ---
 
