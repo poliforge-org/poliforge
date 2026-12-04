@@ -104,8 +104,10 @@ All checked 2026-12-04.
 - AGPLv3 text: https://www.gnu.org/licenses/agpl-3.0.txt. gnu.org was unreachable from the
   drafting environment, so the text was taken from choosealicense.com's copy
   (https://github.com/github/choosealicense.com/blob/gh-pages/_licenses/agpl-3.0.txt), with its
-  page metadata removed. It was compared word for word with the SPDX copy; the only differences
-  were `http` vs `https` in FSF links.
+  page metadata removed. The maintainer then compared it with GNU's mirror copy
+  (https://ftpmirror.gnu.org/Licenses/agpl-3.0.txt) using `diff`; the only difference was the
+  line wrapping of two lines in the sample notice, which was corrected, so `LICENSE` now matches
+  GNU's file exactly.
 - License summaries (permissions, conditions, limitations): https://choosealicense.com/licenses/
 - FSF on compatibility, including Apache-2.0 with GPLv3 and later:
   https://www.gnu.org/licenses/license-compatibility.en.html and
