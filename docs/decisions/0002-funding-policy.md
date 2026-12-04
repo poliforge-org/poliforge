@@ -3,7 +3,7 @@
 - **Status:** proposed
 - **Date:** 2026-12-04
 - **Decided by:** the maintainer (@Tyler-Pritchard)
-- **Issue:** #24
+- **Issue:** [#24](https://github.com/poliforge-org/poliforge/issues/24)
 
 This record was not reviewed by a lawyer. It is not legal, tax or financial advice.
 
@@ -24,46 +24,50 @@ maintainer's pocket. The funding research for #24 (checked 2026-12-04) found:
   in [issue #25](https://github.com/poliforge-org/poliforge/issues/25).
 
 So this is the cheapest moment to set the rules: before any offer exists, when nobody can say they
-were written to fit one. Grant reviewers also look for a policy like this.
+were written to fit one.
 
 The AGPL license (decision 0001) already means no funder can own or close the code. This policy
 covers what the license doesn't: influence over what gets built.
 
 ## Decision
-Adopt the funding policy in [`docs/funding-policy.md`](../funding-policy.md). That page is the
-authoritative text; in short: funders are named and told so first, money buys no say and nothing
-is exclusive, party, PAC and campaign money is declined under an objective, ideology-blind test,
-partisan individuals may give personal money, and every exception or refusal is logged publicly.
+Adopt the funding policy in [`docs/funding-policy.md`](../funding-policy.md). That page holds the
+rules; this record holds the reasons.
 
 ## Alternatives considered
 - **No policy until money arrives.** Free, but the rules would then be written while an offer is
   on the table, which is when they look most self-serving.
-- **Publish names and amounts.** Most transparent. Lost for now because the maintainer prefers to
-  share less about other people. Names are what let anyone check who funds the project, so they
-  stay public; amounts add little to that, except for one very large funder, which the policy
-  flags without an amount.
+- **Publish names and amounts.** Most transparent. Lost because the maintainer prefers to share
+  less about other people. Names are what let anyone check who funds the project, so they stay
+  public; amounts add little, except for one very large funder, which the policy marks without an
+  amount.
 - **Name only funders above a threshold.** Would protect small donors' privacy. Lost, because a
   threshold lets many small gifts from one source go unseen. Donors are told before they give
   instead, so nobody is named by surprise.
 - **Allow anonymous donations.** Brings in donors who want privacy, but makes it impossible to
   check who funds the project. Lost.
-- **Ban all party and PAC money outright.** Simple, but would also turn away nonpartisan groups.
-  Lost in favour of a narrow exception with an objective test based on public records.
+- **Ban all party, PAC and campaign money outright.** Simple, but would also turn away PACs that
+  never back candidates, parties or ballot measures. Lost in favour of a narrow exception with a
+  test based on public records, where unclear records mean no.
+- **Also decline issue-advocacy groups** (advocacy nonprofits, ideological foundations). Not
+  chosen: there's no ideology-blind line between "advocacy" and ordinary civic groups, and rules
+  2, 3 and 6 already stop any funder steering the software. Such funders are named like everyone
+  else, so readers can judge for themselves.
 - **Ban money from candidates.** Safest on appearances. Not chosen yet: a candidate who funds work
-  that their opponents also get doesn't compromise neutrality. Whether it's legally sound is parked
-  in #25.
+  that their opponents also get doesn't compromise neutrality, and the list marks candidates and
+  officeholders. Whether it's legally sound is parked in #25.
 
 All options cost nothing to adopt.
 
 ## Consequences
-- Anyone can see who funds PoliForge, whether one funder dominates, and that funders can't steer
-  it.
+- Anyone can see who funds PoliForge, whether one funder dominates, which funders hold or seek
+  office, and that funders can't steer it.
 - Some donors who want anonymity, and most political money, will be turned away. Accepted.
 - Every future funding source (donations, a fiscal sponsor, grants) must fit this policy before it
-  is accepted.
-- The maintainer updates the funders list before accepting any payment from a new funder, and logs
-  every exception and refusal.
-- Changing the rules needs a new decision record.
+  is accepted. Payment channels that take money without contact need a way to hold and refund it.
+- The maintainer updates the funders list before accepting any payment from a new funder, removes
+  names a year after their last payment, and logs every rule-4 decision and every refusal.
+- Changing the rules needs a new decision record. Nothing enforces that yet; a guard or a
+  `CODEOWNERS` entry could, as a follow-up.
 - **Revisit if:** the legal research in #25 finds problems with candidate money or campaign-finance
   rules; PoliForge forms an entity or joins a fiscal sponsor whose rules differ; or a funder asks
   for terms that conflict with this policy.
