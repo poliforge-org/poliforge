@@ -1,6 +1,6 @@
 # 0001: License, contribution terms and code of conduct
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-04
 - **Decided by:** the maintainer (@Tyler-Pritchard)
 - **Issue:** #2
