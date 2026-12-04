@@ -87,7 +87,7 @@ changed to "accepted", with the date, in the last commit before merging.
 with `git commit -s`, which adds a `Signed-off-by:` line certifying that you have the right to
 submit the work under the project's license. The sign-off includes the name and email in your
 git settings and stays public forever, so you may use your GitHub noreply address instead of a
-personal one. You keep the copyright in your contributions. See
+personal one, and a pseudonym or your GitHub username instead of your legal name. You keep the copyright in your contributions. See
 [decision 0001](docs/decisions/0001-license.md).
 
 **Political views.** Contributors may support any party, candidate or cause, or none, and may

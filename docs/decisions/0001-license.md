@@ -32,7 +32,9 @@ What the project wants from a license:
 - **License: GNU Affero General Public License, version 3 or any later version**
   (SPDX `AGPL-3.0-or-later`). `LICENSE` holds the unmodified official text.
 - **Contribution terms: Developer Certificate of Origin 1.1** (DCO). Each commit carries a
-  `Signed-off-by:` line. No contributor license agreement (CLA).
+  `Signed-off-by:` line. A pseudonym or GitHub username and a GitHub noreply address are
+  accepted, because contributors may work for rival campaigns and the sign-off is public forever.
+  No contributor license agreement (CLA).
 - **Code of conduct: Contributor Covenant 3.0.** Its text is unchanged except for its two
   placeholders. The reporting placeholder now points to GitHub's "Report to repository admins"
   option, keeps a marked placeholder for a project email address, and adds a paragraph on
@@ -84,7 +86,8 @@ versions. The maintainer can switch to "only" before outside code arrives.
 - **Dependencies:** MIT, BSD and Apache-2.0 packages are compatible. GPLv2-only packages are not,
   and should be flagged in review.
 - **Follow-up:** a guard in `scripts/guards/` that checks every commit in a PR has a DCO sign-off,
-  with tests, in its own issue. It should accept GitHub noreply addresses. Commits written by AI
+  with tests, in its own issue. It should accept pseudonyms and GitHub noreply addresses, and
+  print no email addresses beyond what git already shows. Commits written by AI
   agents need a human sign-off, so the guard and the workflow for agent commits must handle that.
   The same issue can add a check that `LICENSE` still matches the official text.
 - **Follow-up:** a shared project contact address for conduct reports (with `SECURITY.md`).
