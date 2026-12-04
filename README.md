@@ -57,7 +57,7 @@ poliforge/
 ├── infra/                 # Helm charts, compose files, API gateway config
 ├── gateway/               # Reverse proxy or GraphQL mesh layer (TBD)
 ├── CONTRIBUTING.md        # How to get involved
-├── LICENSE                # Open-source license (TBD: likely MIT or AGPLv3)
+├── LICENSE                # GNU AGPL v3 or later
 ├── README.md              # You are here
 └── links.md               # GitHub URLs to all service repos (WIP)
 ```
@@ -92,7 +92,12 @@ We welcome conversations about ethics, risk, and digital democracy.
 
 ## 🌐 License
 
-Open-source license is under consideration. Our goal is to balance **maximum access** with **ethical integrity** and **resistance to corporate capture**.
+PoliForge is licensed under the [GNU Affero General Public License, version 3 or later](LICENSE)
+(`AGPL-3.0-or-later`). Anyone may use, copy and change it, on the same terms. If you change
+PoliForge and let others use it over a network, you must offer them your changed source code
+under the same license. That keeps PoliForge and its improvements open: nobody can offer others a
+closed, changed version. Why we chose it: [decision 0001](docs/decisions/0001-license.md). This
+summary is not legal advice; the [license text](LICENSE) is what applies.
 
 ---
 

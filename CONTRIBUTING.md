@@ -66,7 +66,40 @@ Each microservice will have its own README with setup instructions. In general:
 
 ## ⚖️ Code of Conduct
 
-We follow the [Contributor Covenant](https://www.contributor-covenant.org/) for behavior expectations. Respect and inclusion are non-negotiable. The goal is to empower good people to build tools that empower others.
+We follow the [Contributor Covenant 3.0](CODE_OF_CONDUCT.md). It says what's expected and how to report a problem. Why we chose it: [decision 0001](docs/decisions/0001-license.md). Respect and inclusion are non-negotiable. The goal is to empower people to build tools that empower others.
+
+---
+
+## 🏛 Governance
+
+**Who decides today.** PoliForge has one maintainer, who reviews and merges every change and makes
+the final call on direction. The rules for changing the repository are in `AGENTS.md`.
+
+**How decisions are recorded.** Significant choices (license, stack, data sources, data policy)
+are written down in [`docs/decisions/`](docs/decisions/): the context, the decision, the
+alternatives and the consequences. Anyone can propose a change by opening an issue. A decision
+record starts as "proposed" in a pull request. Once the maintainer approves it, its status is
+changed to "accepted", with the date, in the last commit before merging.
+
+**License and contribution terms.** PoliForge is licensed under the
+[GNU AGPL, version 3 or later](LICENSE). Contributions are accepted under the
+[Developer Certificate of Origin 1.1](https://developercertificate.org/): sign off each commit
+with `git commit -s`, which adds a `Signed-off-by:` line certifying that you have the right to
+submit the work under the project's license. The sign-off includes the name and email in your
+git settings and stays public forever, so you may use your GitHub noreply address instead of a
+personal one, and a pseudonym or your GitHub username instead of your legal name. You keep the copyright in your contributions. See
+[decision 0001](docs/decisions/0001-license.md).
+
+**Political views.** Contributors may support any party, candidate or cause, or none, and may
+be working for rival campaigns. Everyone is treated the same under the code of conduct. Project
+spaces are for building PoliForge, not for campaigning. Conduct reports are handled privately,
+never in public issues or pull requests.
+
+**What would change this.** One maintainer is a single point of failure, and it means conduct
+reports about the maintainer have no independent route yet. When regular contributors arrive, the
+project intends to add more maintainers, with the rules for adding and removing them recorded in a
+decision record. Forming a nonprofit or foundation would also change who decides, and would be
+recorded the same way.
 
 ---
 
