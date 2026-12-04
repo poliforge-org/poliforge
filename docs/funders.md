@@ -18,6 +18,8 @@ None yet.
 Every decision under rule 4, every refusal or return under rule 6, and the outcome of every
 challenge under rule 7. Each entry gives the month,
 the rule, a short reason and the type of funder. A private individual's name, and anything else
-that would identify them, is left out; organizations and public figures are named.
+that would identify them, is left out, and the reason and type are made more general if needed;
+organizations and public figures are named. Rule 6 entries also give the result of the
+reversed-politics test.
 
 None yet.

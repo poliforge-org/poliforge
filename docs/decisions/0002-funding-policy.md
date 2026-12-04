@@ -54,8 +54,8 @@ while the list stays easy to update.
   organization has done, from public records, where unclear records mean no.
 - **Also decline issue-advocacy groups that don't fund candidates or ballot measures.** Not
   chosen: there's no ideology-blind line between "advocacy" and ordinary civic groups, and rules
-  2, 3 and 6 already stop any funder steering the software. Such funders are listed with their
-  type, so readers can judge for themselves.
+  2, 3 and 6 already stop any funder steering the software. Such funders are listed by name, so
+  readers can look them up and judge for themselves.
 - **Ban money from candidates.** Safest on appearances. Not chosen yet: a candidate who funds work
   that their opponents also get doesn't compromise neutrality, and the list marks candidates and
   officeholders. Whether it's legally sound is parked in
@@ -75,6 +75,10 @@ All options cost nothing to adopt.
   Rule 7 gives them a way to challenge a refusal, and the log shows whether challenges succeed, so
   over-correction is visible. If it proves too strict, a new decision record can narrow it or roll
   it back.
+- Rule 4 relies on public filings, so it catches groups that spend openly and can miss groups that
+  spend through routes that don't have to file. That is the same kind of weakness the rejected
+  type-based test had, in a different place. Rule 6 covers such spending when it comes to light,
+  but some will go unseen. Accepted, because public records are the only test anyone can check.
 - A future donations page should explain these rules and how to challenge a refusal, with a
   contact address once the project has one.
 - Changing the rules needs a new decision record. Enforcing that in CI is

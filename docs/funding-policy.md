@@ -37,8 +37,9 @@ edit. Rule numbers are stable; a removed rule keeps its number, marked as withdr
    independent expenditures or electioneering communications for or against any candidate, party
    or ballot measure. The maintainer checks the Federal Election Commission's records and those of
    every state where the organization is active, and logs each decision with the records checked.
-   No filings found counts as no such activity; filings that are unclear count as activity, and
-   the money is declined. The same test applies whatever the organization's politics.
+   No filings found counts as no such activity. A filing is unclear if it can't be matched to the
+   organization with confidence, or doesn't show what it paid for; unclear filings count as
+   activity, the money is declined, and the log names the filing. The same test applies whatever the organization's politics.
    *This rule is deliberately strict and provisional. It may be narrowed or rolled back through a
    new decision record if it turns away money it shouldn't, or after the legal questions in
    [issue #25](https://github.com/poliforge-org/poliforge/issues/25) are answered.*
@@ -53,12 +54,15 @@ edit. Rule numbers are stable; a removed rule keeps its number, marked as withdr
 6. **We can refuse or return money** that would break these rules, or that comes with conditions or
    publicity that would make PoliForge look aligned with a party, candidate or cause. The test is
    whether we would refuse the same conditions or publicity if the funder's politics were
-   reversed. Every refusal or return is logged with the rule used and the reason. These rules apply
+   reversed. This rule also covers political spending of the kind in rule 4 that didn't have to be
+   filed but comes to light later. Every refusal or return is logged with the rule used, the reason
+   and the result of the reversed-politics test. These rules apply
    the same way whatever the funder's politics.
 7. **Refusals can be challenged.** Anyone whose money was refused under rule 4 or rule 6 can ask
    for the decision to be looked at again, and say why. The answer, and whether the decision
-   changed, is added to the decisions log. Until the project has a contact address, requests go
-   through a GitHub issue or a private message to the maintainer.
+   changed, is added to the decisions log. Until the project has a contact address, send a private
+   message to the maintainer. A GitHub issue also works, but issues are public, so a private person
+   who doesn't want to be named should use a private message.
 
 Organizations that take positions on issues but haven't funded candidates, parties or ballot
 measures in the past four years (for example many advocacy nonprofits and foundations) pass rule 4.
@@ -75,10 +79,17 @@ Everything else stays outside this repository:
   deleted;
 - each donor's agreement to be listed, and their payment dates, kept while they're listed and for
   one year after, then deleted;
-- contact details of donors whose money was refunded, deleted once the refund clears.
+- contact details of donors whose money was refunded, deleted once the refund clears;
+- any other correspondence with donors or would-be donors (offers that were refused, challenges,
+  confirmations that money is a donor's own), deleted one year after the matter is closed.
+
+Only the maintainer has access to these records, and backup copies follow the same deletion
+rules.
 
 A funder's name is removed from the list one year after their last payment, or sooner if they ask
-once they've stopped funding. Removed names stay in the repository's history.
+once they've stopped funding. Removed names stay in the repository's history. Whether some donors
+have a legal right to have their name erased from that history is an open question in
+[issue #25](https://github.com/poliforge-org/poliforge/issues/25).
 
 ## Funders and decisions
 
