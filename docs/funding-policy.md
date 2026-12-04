@@ -39,6 +39,9 @@ edit. Rule numbers are stable; a removed rule keeps its number, marked as withdr
    every state where the organization is active, and logs each decision with the records checked.
    No filings found counts as no such activity; filings that are unclear count as activity, and
    the money is declined. The same test applies whatever the organization's politics.
+   *This rule is deliberately strict and provisional. It may be narrowed or rolled back through a
+   new decision record if it turns away money it shouldn't, or after the legal questions in
+   [issue #25](https://github.com/poliforge-org/poliforge/issues/25) are answered.*
 5. **Individuals can have politics.** People who are partisan, including candidates, may give as
    individuals from their own personal money, under these same rules, knowing their opponents get
    the same software. Before giving, the donor confirms the money is their own and not from a
@@ -52,6 +55,10 @@ edit. Rule numbers are stable; a removed rule keeps its number, marked as withdr
    whether we would refuse the same conditions or publicity if the funder's politics were
    reversed. Every refusal or return is logged with the rule used and the reason. These rules apply
    the same way whatever the funder's politics.
+7. **Refusals can be challenged.** Anyone whose money was refused under rule 4 or rule 6 can ask
+   for the decision to be looked at again, and say why. The answer, and whether the decision
+   changed, is added to the decisions log. Until the project has a contact address, requests go
+   through a GitHub issue or a private message to the maintainer.
 
 Organizations that take positions on issues but haven't funded candidates, parties or ballot
 measures in the past four years (for example many advocacy nonprofits and foundations) pass rule 4.

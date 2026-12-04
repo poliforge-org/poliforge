@@ -15,7 +15,8 @@ None yet.
 
 ## Decisions log
 
-Every decision under rule 4, and every refusal or return under rule 6. Each entry gives the month,
+Every decision under rule 4, every refusal or return under rule 6, and the outcome of every
+challenge under rule 7. Each entry gives the month,
 the rule, a short reason and the type of funder. A private individual's name, and anything else
 that would identify them, is left out; organizations and public figures are named.
 

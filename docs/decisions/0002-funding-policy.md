@@ -71,6 +71,12 @@ All options cost nothing to adopt.
   is accepted. Payment channels that take money without contact need a way to hold and refund it.
 - The maintainer takes on the duties listed in the policy: telling donors first, keeping the
   funders list and decisions log current, and deleting private records on time.
+- Rule 4 is deliberately strict. It may turn away money from groups that are harmless in practice.
+  Rule 7 gives them a way to challenge a refusal, and the log shows whether challenges succeed, so
+  over-correction is visible. If it proves too strict, a new decision record can narrow it or roll
+  it back.
+- A future donations page should explain these rules and how to challenge a refusal, with a
+  contact address once the project has one.
 - Changing the rules needs a new decision record. Enforcing that in CI is
   [issue #28](https://github.com/poliforge-org/poliforge/issues/28).
 - **Revisit if:** the legal research in
