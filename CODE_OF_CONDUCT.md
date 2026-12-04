@@ -46,7 +46,7 @@ We agree to restrict the following behaviors in our community. Instances, threat
 
 Tensions can occur between community members even when they are trying their best to collaborate. Not every conflict represents a code of conduct violation, and this Code of Conduct reinforces encouraged behaviors and norms that can help avoid conflicts and minimize harm.
 
-When an incident does occur, it is important to report it promptly. To report a possible violation, email the project at **[PLACEHOLDER: project contact address, not yet set up. Until it exists, use GitHub's "Report to repository admins" option on the issue, pull request or comment.]** Reports are handled by the maintainer, who is currently the only Community Moderator.
+When an incident does occur, it is important to report it promptly. To report a possible violation, use GitHub's "Report content" menu on the issue, pull request or comment and choose "Report to repository admins". **[PLACEHOLDER: a project email address for reports will be added here once it is set up.]** Reports are handled by the maintainer, who is currently the only Community Moderator.
 
 If your report is about the maintainer, the project has no independent moderator yet. You can report the person, comment or repository to GitHub Support through GitHub's "Report abuse" links. GitHub Support applies GitHub's own rules, not this Code of Conduct.
 
