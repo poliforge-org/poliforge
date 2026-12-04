@@ -66,7 +66,32 @@ Each microservice will have its own README with setup instructions. In general:
 
 ## ⚖️ Code of Conduct
 
-We follow the [Contributor Covenant](https://www.contributor-covenant.org/) for behavior expectations. Respect and inclusion are non-negotiable. The goal is to empower good people to build tools that empower others.
+We follow the [Contributor Covenant 3.0](CODE_OF_CONDUCT.md). It says what's expected and how to report a problem. Respect and inclusion are non-negotiable. The goal is to empower good people to build tools that empower others.
+
+---
+
+## 🏛 Governance
+
+**Who decides today.** PoliForge has one maintainer, who reviews and merges every change and makes
+the final call on direction. The rules for changing the repository are in `AGENTS.md`.
+
+**How decisions are recorded.** Significant choices (license, stack, data sources, data policy)
+are written down in [`docs/decisions/`](docs/decisions/): the context, the decision, the
+alternatives and the consequences. Anyone can propose a change by opening an issue. A decision
+record starts as "proposed" in a pull request and becomes "accepted" when the maintainer merges it.
+
+**License and contribution terms.** PoliForge is licensed under the
+[GNU AGPL, version 3 or later](LICENSE). Contributions are accepted under the
+[Developer Certificate of Origin 1.1](https://developercertificate.org/): sign off each commit
+with `git commit -s`, which adds a `Signed-off-by:` line certifying that you have the right to
+submit the work under the project's license. You keep the copyright in your contributions. See
+[decision 0001](docs/decisions/0001-license.md).
+
+**What would change this.** One maintainer is a single point of failure, and it means conduct
+reports about the maintainer have no independent route yet. When regular contributors arrive, the
+project intends to add more maintainers, with the rules for adding and removing them recorded in a
+decision record. Forming a nonprofit or foundation would also change who decides, and would be
+recorded the same way.
 
 ---
 
