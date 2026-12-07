@@ -24,9 +24,17 @@ There's no voter data, no AI and no accounts.
 
 **What it has to grow into.** Milestone 2 adds campaign workspaces with accounts, an AI drafting
 assistant that uses each campaign's own model key, and storage for each campaign's own inputs.
-That brings in authentication, secrets handling, golden-set tests for AI output, and campaign
-isolation: two campaigns may be running against each other, so one must never be able to read
-another's data, and a test must prove it.
+That brings in authentication, secrets handling, and campaign isolation: two campaigns may be
+running against each other, so one must never be able to read another's data, and a test must
+prove it.
+
+The AI assistant also brings these requirements, all from `AGENTS.md`:
+- golden-set tests for its output;
+- prompts versioned in the repo, with a symmetry check on every prompt change;
+- output is a draft, and nothing is sent or published without an explicit human action;
+- the software says when it has no source rather than guessing;
+- defence against prompt injection, because untrusted text (bills, web pages, user input) will
+  reach a model that runs on the campaign's own key.
 
 **Constraints.**
 - **No budget.** Every service needs a free tier that covers a demo, and the project must not
@@ -37,18 +45,20 @@ another's data, and a test must prove it.
   stack must not rule out any of those.
 - **One maintainer reviews everything.** The main language must be one he reads fluently. He
   reads TypeScript and Python fluently.
-- **Older hardware.** The maintainer develops on a Mac that can't run anything newer than macOS 12
-  Monterey. Self-hosting campaigns may use older Windows machines.
+- **Older hardware.** Contributors, the maintainer included, may develop on older machines, such
+  as Macs that can't run anything newer than macOS 12 Monterey. Self-hosting campaigns may use
+  older Windows machines.
 - **AGPL-3.0-or-later** (decision 0001). Every dependency must have an AGPL-compatible license.
 
 **What older hardware means, checked 2026-12-06:**
-- Node.js 24 and later don't publish macOS builds for anything older than macOS 13.5. Node 22
-  still runs on Monterey, but its support ends on 2027-04-30.
+- Node.js 24 and later (including Node 26) don't publish macOS builds for anything older than
+  macOS 13.5. Node 22 still runs on Monterey, but its support ends on 2027-04-30.
 - Python's macOS installers support macOS 10.13 and later.
-- Docker Desktop supports only the current macOS and the two before it. On older macOS, an
-  installed copy keeps working but gets no updates.
-- Docker Desktop on Windows needs Windows 10 22H2 or Windows 11 23H2 or later, with WSL 2 and
-  8 GB of RAM.
+- Docker Desktop supports only the current macOS and the two before it, so older macOS is
+  unsupported.
+- Docker Desktop on Windows, with the WSL 2 backend, lists Windows 10 22H2 or Windows 11 23H2 or
+  later, Enterprise, Pro or Education edition, and 8 GB of RAM. Home edition isn't listed, so a
+  campaign laptop running Windows Home can't be assumed to run Docker.
 
 A TypeScript frontend needs Node in every option, so picking Python for the backend wouldn't
 remove the Node problem. The fix is the same in every option: develop inside a Linux container.
@@ -68,25 +78,27 @@ One repository with npm workspaces. Folders, not repositories:
 | Folder | What lives there |
 |---|---|
 | `apps/web` | The React app (Vite). Talks only to `apps/api`. |
-| `apps/api` | The Hono API. In production it also serves the built web app, so a self-hosted install is one Node process plus Postgres. |
+| `apps/api` | The Hono API. When self-hosted it also serves the built web app, so an install is one Node process plus Postgres. On Vercel, Hono's static-file serving is ignored, so the demo build puts the web app where Vercel's CDN serves it instead. |
 | `packages/db` | The Drizzle schema, migrations and the data-access functions. The only place that talks to the database. |
-| `packages/sources/*` | One module per external data source (Open States, the Census Geocoder, the Washington election calendar). The only place each source is called from. A guard enforces this. |
+| `packages/sources/*` | One module per external data source (Open States, the Census Geocoder, the Washington election calendar). The only place each source is called from. The skeleton PR adds a guard that enforces this. |
+| `packages/prompts` | Milestone 2: the AI prompts, versioned and readable, with their golden sets. |
 | `scripts/guards` | The existing repo guards (bash and Node, no dependencies). |
 
 ### Local setup
 - **The supported path is the dev container** (`.devcontainer/`, Node 26 + Postgres). It works the
-  same on the maintainer's Mac, on Windows with WSL 2, and in GitHub Codespaces. Codespaces is
-  free for personal accounts up to 120 core-hours a month, which is about 60 hours on a 2-core
-  machine.
+  same on older Macs (where native Node 26 won't install), on Windows with WSL 2, and in GitHub
+  Codespaces. Codespaces is free for personal accounts up to 120 hours of compute a month, counted
+  with a multiplier of 2 on a 2-core machine, so about 60 hours.
 - **Native setup** (Node 26 + a Postgres container) works on newer machines.
 - **One command** sets up and runs the tests in either path: `npm run setup`, then `npm test`.
   The skeleton PR makes this exact.
 
 ### Hosting
-The stack has to run in each of these setups. None is chosen here.
-- **Public demo** (synthetic data only): Vercel Hobby for the
-  app, with Neon Free for Postgres. Both are free. Vercel runs Hono with no extra configuration,
-  and static files are served from its CDN.
+The stack has to run in each of these setups. Only the demo has a proposed default; where
+campaigns' data lives is still open.
+- **Public demo** (synthetic data only), proposed default: Vercel Hobby for the app, with Neon
+  Free for Postgres. Both are free. Vercel runs Hono with no extra configuration, and static files
+  are served from its CDN.
 - **Self-hosted:** Docker Compose with two services, the app and Postgres. No Kubernetes.
 - **Hosted service for campaigns:** waits on #18. Any host that runs a Node process and Postgres
   works, so the choice can be made on cost and terms.
@@ -98,22 +110,49 @@ These are modes of one codebase, set by configuration, not separate builds:
 - a sandbox that saves synthetic data;
 - a real install.
 
-The skeleton defines only the setting. Milestone 2 decides what each mode allows.
+The skeleton defines only the setting. Milestone 2 decides what each mode allows, and enforces it
+in code: demo mode refuses real-data features rather than relying on a sentence in the docs.
+
+### Addresses typed into the lookup (milestone 1)
+An address is personal data, even with no voter data around it.
+- It is sent to one third party only: the U.S. Census Bureau's Geocoder, to find the district.
+- It is never stored or logged, and never sent to analytics.
+- It travels in a request body, not in a URL, so it doesn't end up in access logs.
+- The skeleton's logging setup must make this easy to keep, and a test must check it once the
+  lookup exists.
 
 ### Campaign isolation (milestone 2)
 Milestone 1 stores no campaign data, so nothing is built yet. Milestone 2 will enforce isolation
-in two layers and test both.
-1. **Application.** Every function in `packages/db` that touches campaign data requires a campaign
-   ID in its signature, so code that forgets it doesn't compile. Nothing outside `packages/db`
-   imports the database driver. A guard checks this.
-2. **Database (Postgres).** Every campaign-owned table has a non-null `campaign_id`, row-level
-   security enabled, and a policy that matches it against the campaign set for the current
-   transaction.
-   - The app connects as a role that doesn't own the tables, so the policies apply to it.
-   - Drizzle declares the policies in the schema, so they're reviewed like code.
-   - A guard fails CI if a table with `campaign_id` lacks row-level security.
-3. **The test.** It seeds two synthetic campaigns and proves that neither can read, change or
-   delete the other's rows. It also proves that a query with no campaign set returns nothing.
+in two layers, and a test will prove both.
+
+**Layer 1: the application.**
+- Every function in `packages/db` that touches campaign data requires a campaign ID in its
+  signature, so code that forgets it doesn't compile.
+- Nothing outside `packages/db` imports the database driver. A guard will check this (added with
+  the skeleton).
+
+**Layer 2: the database (Postgres).**
+- Every campaign-owned table has a non-null `campaign_id`, row-level security enabled and forced
+  (`FORCE ROW LEVEL SECURITY`), and policies for SELECT, INSERT, UPDATE and DELETE.
+- Each policy matches `campaign_id` against a campaign setting that is set inside each
+  transaction (`SET LOCAL`, or `set_config(..., true)`), never for the whole session. Pooled
+  connections are reused across requests, and a session-wide setting would carry one campaign's
+  ID into another campaign's request.
+- The app connects as a role that doesn't own the tables, isn't a superuser and doesn't have
+  `BYPASSRLS`, so the policies always apply to it.
+- Drizzle declares the policies in the schema, so they're reviewed like code.
+- A guard will fail CI if a table with `campaign_id` lacks forced row-level security or a policy
+  for any of the four commands (added in milestone 2).
+
+**The test.**
+- It seeds two synthetic campaigns and proves that neither can read, change or delete the other's
+  rows.
+- It proves that a query with no campaign set returns nothing.
+- It proves that a pooled connection reused from one campaign's request carries no campaign into
+  the next request.
+
+**Data kept.** Every decision that adds a campaign-data table states which fields it stores, why,
+and how long it keeps them.
 
 **If campaign data ends up on the campaign's own machine** (#18), that install holds one campaign,
 so the database itself is the isolation boundary. SQLite would then be an option. Layer 1 keeps
@@ -124,8 +163,11 @@ SQLite would need its own decision record.
 - Keys come from the environment only, through one config module that fails at startup with a
   clear message naming any missing variable, never its value.
 - `.env.example` lists names with placeholder values.
-- Nothing secret goes into the web app's bundle: Vite exposes only variables prefixed `VITE_`, and
-  none of those may be secret.
+- Nothing secret goes into the web app's bundle.
+  - By default Vite exposes only variables prefixed `VITE_`, and none of those may be secret.
+  - Vite's `envPrefix` and `define` settings can put other variables into the bundle, so they stay
+    unset.
+  - The skeleton's build check fails if a name from `.env.example` appears in the built output.
 - How campaigns' own model keys are stored (milestone 2) needs its own decision record.
 
 ### Adding a second language
@@ -140,18 +182,32 @@ dependencies. They run the same way locally and in CI (`bash scripts/guards/run-
   be broken by a dependency update.
 - **Their own tests.** Each guard has tests that must fail when the guard stops catching what it
   was written for. `run-all.sh` fails if it finds no test files.
-- **Limits.** The workflow checks read YAML as text, not as YAML, so YAML written to hide a key
-  gets past them: escaped key names, explicit `? uses` keys, and anchors or aliases used as keys.
-  Container images named with `image:` or `container:` aren't checked. GitHub's repository setting
-  that requires actions pinned to a full commit SHA is the enforcement when a workflow runs. The
-  guard catches ordinary mistakes early, and reviewers read every change to `.github/` and
-  `scripts/guards/` themselves.
-- **The new stack CI follows the same rules.** Actions are pinned to a full commit SHA. There are
-  no `pull_request_target`, `workflow_run`, `issue_comment`, `issues`, `discussion` or
-  `discussion_comment` triggers. Permissions are read-only. A test run that finds no tests fails,
-  and no test step uses `continue-on-error`. Guards that need a real parser (for example, to check
-  the stack's own source files) may use the stack's dev dependencies, because those are pinned by
-  the lockfile and updated by Dependabot.
+- **Limits.**
+  - The workflow checks read YAML as text, not as YAML. YAML written to hide a key gets past them:
+    escaped key names, explicit `? uses` keys, and anchors or aliases used as keys.
+  - Container images named with `image:` or `container:` aren't checked
+    ([#6](https://github.com/poliforge-org/poliforge/issues/6) adds that).
+  - When a workflow runs, the real enforcement of pinning is the repository setting that requires
+    actions pinned to a full commit SHA. It was on when the repository settings were last checked,
+    on 2026-11-08. The guard catches ordinary mistakes early.
+  - Reviewers read every change to `.github/` and `scripts/guards/` themselves.
+- **Which guards stay dependency-free.** The repo-hygiene, workflow and PR-description guards
+  stay dependency-free bash and Node, always. They check the things that protect everything
+  else, so they must not be "simplified" onto a dependency.
+- **Guards over the stack's own source code** (one module per source, database access, row-level
+  security) may use the stack's dev dependencies, such as the TypeScript parser. Those jobs:
+  - install with `npm ci` from the lockfile;
+  - get no secrets and read-only permissions;
+  - have every dependency update reviewed by a person (Dependabot only proposes).
+- **The new stack CI follows the same rules:**
+  - actions are pinned to a full commit SHA;
+  - permissions are read-only;
+  - a test run that finds no tests fails, and no test step uses `continue-on-error`;
+  - it uses none of these triggers: `pull_request_target`, `workflow_run`, `issue_comment`,
+    `issues`, `discussion` or `discussion_comment`.
+
+  `AGENTS.md` and the repo-hygiene guard currently ban only the first three triggers.
+  [#7](https://github.com/poliforge-org/poliforge/issues/7) extends the guard to the other three.
 - **Revisit** if a guard has to understand YAML structure: add a pinned parser then, rather than
   more text matching.
 
@@ -160,8 +216,8 @@ dependencies. They run the same way locally and in CI (`bash scripts/guards/run-
 - **Next.js (TypeScript, full-stack framework).** Mature, and native to Vercel. Lost on three
   counts.
   - It's more framework than milestone 1 needs, and the maintainer knows plain React better.
-  - It ships frequent security releases. The release scheduled for 2026-12-15 fixes eight
-    high-severity issues. Each one would be a forced upgrade for a single maintainer.
+  - It ships frequent security releases. On 2026-12-01 a release for 2026-12-15 was announced,
+    fixing eight high-severity issues. Each one would be a forced upgrade for a single maintainer.
   - Running it anywhere other than Vercel works, but it's the less-trodden path.
   - Cost: free on Vercel Hobby, same as this choice.
 - **Python (FastAPI) backend + TypeScript frontend.** Python is natural for ingestion, and it
@@ -171,19 +227,19 @@ dependencies. They run the same way locally and in CI (`bash scripts/guards/run-
   - the API contract between the two halves has to be kept in sync;
   - the frontend still needs Node, so the hardware problem stays.
   - Cost: the API needs its own host. Render Free sleeps after 15 minutes idle. Railway's Free
-    plan gives $1 of usage a month, and Hobby costs $5 a month.
+    plan includes $5 of usage a month, and Hobby costs $5 a month.
 - **A static site for milestone 1, with a backend later.** The cheapest to host: Cloudflare
   serves static files free and without limit. Lost as a stack choice because address lookup still
   needs a server call, and milestone 2 needs a backend anyway, so the choice would only be
   postponed. Kept as a tactic: district pages can be pre-rendered later if traffic or search
   ranking calls for it.
 - **Hosts considered for the demo.**
-  - **Neon Free:** chosen, as above.
+  - **Neon Free:** the proposed demo default, as above.
   - **Supabase Free:** 500 MB database, pauses after a week without activity.
   - **Render Free:** free Postgres expires after 30 days.
-  - **Railway:** a one-click template earns usage payouts, which is a small plus. It disclosed a
-    security incident on 2026-10-21 that exposed customer environment variables. That isn't
-    disqualifying, but it's worth weighing for a service that will hold campaigns' keys.
+  - **Railway:** a simple Node + Postgres host. It disclosed a security incident on 2026-10-21
+    that exposed customer environment variables. That isn't disqualifying, but it's worth weighing
+    for a service that will hold campaigns' keys.
   - **Cloudflare Workers Free:** 100,000 requests a day and 10 ms of CPU per request. Tight for an
     API that queries a database.
   - None is ruled out for later. The stack runs on any of them.
@@ -203,11 +259,21 @@ dependencies. They run the same way locally and in CI (`bash scripts/guards/run-
 - The maintainer's own setup depends on Docker (the dev container) or Codespaces.
 
 **Now we have to:**
-- Add the skeleton and its CI (the second PR for #3).
+- Add the skeleton and its CI (the second PR for #3), including:
+  - the source-module guard;
+  - the database-driver import guard;
+  - the check that no secret names appear in the built web app;
+  - dev-container and Docker Compose images pinned to a digest.
 - Add npm to Dependabot.
 - Check every dependency's license (MIT, BSD, Apache-2.0 or similar, with anything else named in
   the PR).
 - Keep `packages/db` the only door to the database.
+- In milestone 2:
+  - add the row-level-security guard and the isolation test;
+  - write decision records for demo-mode limits, storing campaigns' model keys, and defending
+    against prompt injection.
+- Once this record is accepted, update the status line in `AGENTS.md` that says the stack "is not
+  chosen yet". That file changes only with the maintainer's approval.
 
 **Revisit if:**
 - #18 decides campaign data lives on campaigns' own machines (consider SQLite, or a packaged
