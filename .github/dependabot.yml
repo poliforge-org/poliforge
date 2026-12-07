@@ -14,8 +14,8 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
-    # Fresh releases are the usual target of a hijacked package. Waiting a few days lets the
-    # ecosystem catch one before it reaches this repo.
+    # Fresh releases are the usual target of a hijacked package. Waiting a week lets the
+    # ecosystem catch one before it reaches this repo. Security updates aren't delayed.
     cooldown:
       default-days: 7
     groups:
