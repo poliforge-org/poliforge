@@ -1,0 +1,23 @@
+// The supported way to develop PoliForge (decision 0003): the same Node 26 environment on any
+// machine that runs Docker, including older Macs where Node 26 won't install natively, and in
+// GitHub Codespaces.
+//
+// The image is pinned to a digest, not just a tag, so it can't change under us. To update it, pull
+// the tag, read its digest, and replace the value after @sha256: in a PR:
+//   docker pull mcr.microsoft.com/devcontainers/typescript-node:26-bookworm
+//   docker inspect --format '{{index .RepoDigests 0}}' mcr.microsoft.com/devcontainers/typescript-node:26-bookworm
+// Digest checked 2026-12-07.
+{
+  "name": "PoliForge",
+  "image": "mcr.microsoft.com/devcontainers/typescript-node:26-bookworm@sha256:37a0de6c51d0154ff7035b7471780b379286637207359e1b852704891452bdbd",
+  "remoteUser": "node",
+  // Installs exactly what package-lock.json lists, with install scripts off (see .npmrc).
+  "postCreateCommand": "npm run setup",
+  // The API (3000) and the Vite dev server (5173).
+  "forwardPorts": [3000, 5173],
+  "customizations": {
+    "vscode": {
+      "extensions": ["dbaeumer.vscode-eslint", "vitest.explorer"]
+    }
+  }
+}
