@@ -101,10 +101,12 @@ The stack has to run in each of these setups. Only the demo has a proposed defau
 campaigns' data lives is still open.
 - **Public demo** (synthetic data only), proposed default: Vercel Hobby for the app, with Neon
   Free for Postgres. Both are free. Vercel runs Hono with no extra configuration, and static files
-  are served from its CDN. Vercel's terms allow Hobby only for personal or non-commercial use. A
-  free demo of an unfunded open-source project, with synthetic data, no ads and no payments, fits
-  that. If the project takes funding that pays people, or campaigns come to rely on the hosted
-  app, it moves to Vercel Pro ($20 per developer seat per month) or another host.
+  are served from its CDN. Vercel's terms allow Hobby only for personal or non-commercial use, and
+  don't define commercial use precisely. The project's own reading (not a ruling from Vercel) is
+  that a free demo of an unfunded open-source project, with synthetic data, no ads and no
+  payments, is non-commercial. If the project takes funding that pays people, or campaigns come to
+  rely on the hosted app, it moves to Vercel Pro ($20 per developer seat per month) or another
+  host.
 - **Self-hosted:** Docker Compose with two services, the app and Postgres. No Kubernetes.
 - **Hosted service for campaigns:** waits on #18. Any host that runs a Node process and Postgres
   works, so the choice can be made on cost and terms.
@@ -136,7 +138,9 @@ An address is personal data, even with no voter data around it.
 ### Campaign isolation (milestone 2)
 Milestone 1 stores no campaign data, so nothing is built yet. Milestone 2 will enforce isolation
 in two layers, and a test will prove both. What follows are constraints that milestone-2 decision
-records may refine but not weaken.
+records may refine but not weaken. This section, the address rules above and the secrets rules
+below are data policy rather than stack choice. They live here so the skeleton is built to them
+from the start, and each can move into its own decision record if it grows.
 
 **Layer 1: the application.**
 - Every function in `packages/db` that touches campaign data requires a campaign ID in its
@@ -148,12 +152,16 @@ records may refine but not weaken.
 - Every campaign-owned table has a non-null `campaign_id`, row-level security enabled and forced
   (`FORCE ROW LEVEL SECURITY`), and policies for SELECT, INSERT, UPDATE and DELETE.
 - Each policy matches `campaign_id` against a campaign setting that is set inside each
-  transaction (`SET LOCAL`, or `set_config(..., true)`), never for the whole session. Pooled
-  connections are reused across requests, and a session-wide setting would carry one campaign's
-  ID into another campaign's request.
+  transaction, never for the whole session. Pooled connections are reused across requests, and a
+  session-wide setting would carry one campaign's ID into another campaign's request.
+- The setting is made only with `set_config('app.campaign_id', $1, true)`, with the campaign ID as
+  a bound parameter. `SET LOCAL` isn't used, because it can't take a bound parameter and would put
+  the ID into the SQL text.
 - The campaign ID comes only from the server-side authenticated session, never from anything the
-  client sends. It is passed as a bound parameter (`set_config('app.campaign_id', $1, true)`),
-  never written into the SQL text.
+  client sends.
+- Policies read the setting as `NULLIF(current_setting('app.campaign_id', true), '')`. An unset
+  campaign (missing on a new connection, or an empty string on a reused one) is then NULL, and
+  matches no rows instead of raising an error.
 - The app connects as a role that doesn't own the tables, isn't a superuser and doesn't have
   `BYPASSRLS`, so the policies always apply to it. Migrations run as a separate owner role that
   the running app never holds.
@@ -259,8 +267,8 @@ dependencies. They run the same way locally and in CI (`bash scripts/guards/run-
   - **Supabase Free:** 500 MB database, pauses after a week without activity.
   - **Render Free:** free Postgres expires after 30 days.
   - **Railway:** a simple Node + Postgres host. In a security incident on 2026-10-20 to 21, an
-    attacker reached internal systems and some customers' environment variables were exposed (its
-    full incident report came out on 2026-11-10). That isn't disqualifying, but it's worth
+    attacker reached internal systems and customers' environment variables were exposed; reports
+    put it at up to about 100,000 workspaces (its full incident report came out on 2026-11-10). That isn't disqualifying, but it's worth
     weighing for a service that will hold campaigns' keys.
   - **Cloudflare Workers Free:** 100,000 requests a day and 10 ms of CPU per request. Tight for an
     API that queries a database.
@@ -284,7 +292,12 @@ dependencies. They run the same way locally and in CI (`bash scripts/guards/run-
 - Add the skeleton and its CI (the second PR for #3), including:
   - the source-module guard;
   - the database-driver import guard;
-  - the check that no secret names appear in the built web app;
+  - the build check that no placeholder secret values appear in the built web app;
+  - Docker Compose that doesn't publish Postgres's port to the host, has no default database
+    password, and binds the app to localhost unless configured otherwise;
+  - `npm ci --ignore-scripts` in the stack CI as well as the guard jobs, unless a dependency
+    proves it needs its install script (named in the PR);
+  - rate limiting on the address lookup, and HTTPS on the call to the Census Geocoder;
   - dev-container and Docker Compose images pinned to a digest.
 - Add npm to Dependabot.
 - Check every dependency's license (MIT, BSD, Apache-2.0 or similar, with anything else named in
@@ -309,8 +322,8 @@ dependencies. They run the same way locally and in CI (`bash scripts/guards/run-
   desktop app);
 - Vercel's or Neon's free terms change so the demo no longer fits, or the project takes funding
   that pays people (Vercel Hobby is for non-commercial use only);
-- the maintainer's development setup stops working (Docker or the editor can no longer run on his
-  hardware), in which case Codespaces becomes the default;
+- the maintainer's development setup stops working (Docker or the editor can no longer run on the
+  maintainer's hardware), in which case Codespaces becomes the default;
 - ingestion grows into real data processing (consider a Python job, via its own decision record);
 - Hono, Vite or Drizzle stops being maintained.
 
