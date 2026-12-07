@@ -174,6 +174,13 @@ a real database. Postgres behaviour wins over this text wherever they disagree.
   `BYPASSRLS`. On campaign tables it is granted SELECT, INSERT, UPDATE and DELETE only: no
   TRUNCATE (which row-level security doesn't cover), REFERENCES or TRIGGER, and no DDL.
 - Migrations run as a separate owner role that the running app never holds.
+- Open points for the milestone-2 record:
+  - casting the setting to the `campaign_id` type;
+  - running `set_config` and the campaign queries in one transaction;
+  - `campaign_id` in every unique key and foreign key on campaign tables;
+  - what the test should expect from `RETURNING`, `ON CONFLICT` and `MERGE`;
+  - that row-level security is not a defence against SQL injection, so queries stay
+    parameterised.
 - Drizzle declares the policies in the schema, so they're reviewed like code.
 - A guard will fail CI if a table with `campaign_id` lacks forced row-level security or a policy
   for any of the four commands, if a view over one lacks `security_invoker`, if a `SECURITY
