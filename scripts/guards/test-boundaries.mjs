@@ -255,6 +255,7 @@ try {
     mkdirSync(dir, { recursive: true });
     const r = spawnSync(process.execPath, [guard], { cwd: dir, encoding: 'utf8', env: { ...process.env, GIT_CEILING_DIRECTORIES: work } });
     assert.equal(r.status, 1);
+    assert.match(r.stderr, /boundaries: FAIL: .*git rev-parse/);
   });
 } finally {
   rmSync(work, { recursive: true, force: true });

@@ -58,6 +58,7 @@ jobs:
       - name: Build
         run: npm run build
       # Rebuilds the web app with a canary value for every variable in .env.example and fails if
-      # any of them reaches the browser bundle.
+      # any of them reaches the browser bundle. The second build is deliberate: it deletes the
+      # first one, so a stale build can never be what gets checked.
       - name: Check that no environment value reaches the browser bundle
         run: npm run check:bundle

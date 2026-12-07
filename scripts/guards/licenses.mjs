@@ -108,6 +108,12 @@ export function checkLockfile(lock) {
       notes.push(`${path}: ${license}`);
     }
 
+    // Install scripts are off (.npmrc), so a package that needs one may not work. Name it on every
+    // run, so a new one gets noticed and named in its PR (decision 0003).
+    if (entry?.hasInstallScript === true) {
+      notes.push(`${path}: has an install script, which doesn't run here (ignore-scripts)`);
+    }
+
     if (typeof entry?.resolved !== 'string' || !entry.resolved.startsWith(REGISTRY)) {
       problems.push(`${path}: comes from ${JSON.stringify(entry?.resolved ?? null)}, not the npm registry (${REGISTRY})`);
     }

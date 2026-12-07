@@ -18,7 +18,7 @@
     "typecheck": "npm run typecheck --workspaces",
     "lint": "eslint .",
     "test": "vitest run",
-    "test:ci": "vitest run --reporter=default --reporter=json --outputFile=test-results.json && node scripts/guards/tests-ran.mjs test-results.json",
+    "test:ci": "node -e \"require('node:fs').rmSync('test-results.json',{force:true})\" && vitest run --reporter=default --reporter=json --outputFile=test-results.json && node scripts/guards/tests-ran.mjs test-results.json",
     "build": "npm run build --workspaces",
     "check:bundle": "node scripts/guards/bundle-secrets.mjs",
     "guards": "bash scripts/guards/run-all.sh",

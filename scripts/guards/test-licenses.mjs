@@ -132,6 +132,12 @@ test('a license id that only contains a noted one is not noted', () => {
   assert.deepEqual(r.notes, ['node_modules/y: (MIT OR MPL-2.0)']);
 });
 
+test('a package with an install script is named in a note', () => {
+  const r = checkLockfile(lock({ 'node_modules/native': pkg('MIT', { hasInstallScript: true }) }));
+  assert.deepEqual(r.problems, []);
+  assert.match(r.notes.join('\n'), /node_modules\/native: has an install script/);
+});
+
 test('a lockfile with nothing to check fails', () => {
   assert.notDeepEqual(checkLockfile(lock({})).problems, []);
   assert.notDeepEqual(checkLockfile({ lockfileVersion: 1, dependencies: {} }).problems, []);

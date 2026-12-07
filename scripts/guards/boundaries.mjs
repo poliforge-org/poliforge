@@ -21,7 +21,9 @@
 //
 // Like the other guards it has no dependencies, so its limits are those of text matching: a host
 // assembled from pieces at run time ("bills.example" + ".org"), or a dynamic import of a computed
-// name, gets past it. Reviewers still read any new network call or database import.
+// name, gets past it. So does a host in a file type it doesn't read (.env files, Dockerfiles, TOML,
+// plain text): a source URL kept in an environment variable could be read from any module.
+// Reviewers still read any new network call, environment variable or database import.
 //
 // It fails, rather than passing, when it has nothing to check: no config, an empty config, or no
 // code files. A check that silently stops checking is the worst kind of bug.
