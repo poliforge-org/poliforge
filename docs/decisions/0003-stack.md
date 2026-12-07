@@ -149,7 +149,9 @@ from the start, and each can move into its own decision record if it grows.
 - Nothing outside `packages/db` imports the database driver. A guard will check this (added with
   the skeleton).
 
-**Layer 2: the database (Postgres).**
+**Layer 2: the database (Postgres 15 or later).** The mechanics below are a first draft. The
+milestone-2 isolation decision record finalises them, and the isolation test proves them against
+a real database. Postgres behaviour wins over this text wherever they disagree.
 - Every campaign-owned table has a non-null `campaign_id`, row-level security enabled and forced
   (`FORCE ROW LEVEL SECURITY`), and policies for SELECT, INSERT, UPDATE and DELETE.
 - Each policy matches `campaign_id` against a campaign setting that is set inside each
@@ -161,25 +163,28 @@ from the start, and each can move into its own decision record if it grows.
 - The campaign ID comes only from the server-side authenticated session, never from anything the
   client sends.
 - Policies read the setting as `NULLIF(current_setting('app.campaign_id', true), '')`. An unset
-  campaign (missing on a new connection, or an empty string on a reused one) is then NULL. Reads
-  then match no rows, and inserts and updates fail the policy check with an error. Both are the
-  safe outcome, and the isolation test expects them.
-- Views over campaign tables are created with `security_invoker = true`, and no `SECURITY
-  DEFINER` function touches a campaign table. Either would otherwise run as the owning role and
-  skip the policies.
-- The app role can't run DDL, so it can't turn row-level security off.
+  campaign (missing on a new connection, or an empty string on a reused one) is then NULL. Reads,
+  updates and deletes then match no rows (updates and deletes report 0 rows, with no error), and
+  inserts fail the policy check with an error. All of these are safe, and the isolation test
+  expects exactly them.
+- Views over campaign tables are created with `security_invoker = true` (hence Postgres 15 or
+  later), and no `SECURITY DEFINER` function touches a campaign table. Either runs with its
+  owner's rights, which skip the policies whenever the owner is a superuser or has `BYPASSRLS`.
 - The app connects as a role that doesn't own the tables, isn't a superuser and doesn't have
-  `BYPASSRLS`, so the policies always apply to it. Migrations run as a separate owner role that
-  the running app never holds.
+  `BYPASSRLS`. On campaign tables it is granted SELECT, INSERT, UPDATE and DELETE only: no
+  TRUNCATE (which row-level security doesn't cover), REFERENCES or TRIGGER, and no DDL.
+- Migrations run as a separate owner role that the running app never holds.
 - Drizzle declares the policies in the schema, so they're reviewed like code.
 - A guard will fail CI if a table with `campaign_id` lacks forced row-level security or a policy
-  for any of the four commands, if a view over one lacks `security_invoker`, or if a `SECURITY
-  DEFINER` function touches one (added in milestone 2).
+  for any of the four commands, if a view over one lacks `security_invoker`, if a `SECURITY
+  DEFINER` function touches one, or if the app role holds more than those four privileges on it
+  (added in milestone 2).
 
 **The test.**
 - It seeds two synthetic campaigns and proves that neither can read, change or delete the other's
   rows.
-- It proves that a query with no campaign set returns nothing.
+- It proves that with no campaign set, reads return nothing, updates and deletes change nothing,
+  inserts are refused, and TRUNCATE is denied.
 - It proves that a pooled connection reused from one campaign's request carries no campaign into
   the next request.
 
