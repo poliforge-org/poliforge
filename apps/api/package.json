@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "node --watch src/main.ts",
     "start": "node dist/main.js",
-    "build": "tsc --project tsconfig.build.json"
+    "build": "tsc --project tsconfig.build.json",
+    "typecheck": "tsc --build"
   },
   "dependencies": {
     "@hono/node-server": "2.1.11",

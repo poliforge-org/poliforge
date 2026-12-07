@@ -11,4 +11,7 @@ When it does, it will hold:
 
 Only this folder may import a database driver or Drizzle, or list one as a dependency.
 `scripts/guards/boundaries.mjs` enforces that, using the package list in
-`packages/sources/registry.json`.
+[`scripts/guards/boundaries.json`](../../scripts/guards/boundaries.json).
+
+Every decision that adds a table holding campaign data must state which fields it stores, why,
+and how long it keeps them (decision 0003).

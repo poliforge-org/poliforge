@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // Checks that a test run actually tested something. Runs in the stack CI
 // (.github/workflows/stack.yml) after Vitest writes its JSON report:
-//   node scripts/guards/tests-ran.mjs <report.json> <workspace>...
-// for example:
-//   node scripts/guards/tests-ran.mjs test-results.json apps/web apps/api
+//   node scripts/guards/tests-ran.mjs <report.json> [<workspace>...]
+// With no workspaces named, it checks every workspace in the root package.json, the same list npm
+// and the Vitest config use, so a new workspace can't be left out by forgetting to list it here.
 // Its own tests: node scripts/guards/test-tests-ran.mjs
 //
 // A check that silently stops checking is the worst kind of bug (AGENTS.md). Vitest already fails
@@ -65,11 +65,40 @@ export function checkReport(report, workspaces, root) {
   return problems;
 }
 
+/** The workspaces listed in a parsed package.json, or a problem if they can't be used. */
+export function workspacesFrom(manifest) {
+  const list = manifest?.workspaces;
+  if (!Array.isArray(list) || list.length === 0 || !list.every((w) => typeof w === 'string' && w.length > 0)) {
+    return { problem: 'package.json lists no workspaces' };
+  }
+  const globbed = list.filter((w) => /[*?[{]/.test(w));
+  if (globbed.length > 0) {
+    return { problem: `list each workspace explicitly in package.json, without globs: ${globbed.join(', ')}` };
+  }
+  return { workspaces: list.map((w) => w.replace(/\/+$/, '')) };
+}
+
 function main(argv) {
-  const [reportPath, ...workspaces] = argv;
-  if (!reportPath || workspaces.length === 0) {
-    console.error('usage: node scripts/guards/tests-ran.mjs <report.json> <workspace>...');
+  const [reportPath, ...named] = argv;
+  if (!reportPath) {
+    console.error('usage: node scripts/guards/tests-ran.mjs <report.json> [<workspace>...]');
     return 2;
+  }
+  let workspaces = named;
+  if (workspaces.length === 0) {
+    let manifest;
+    try {
+      manifest = JSON.parse(readFileSync('package.json', 'utf8'));
+    } catch (error) {
+      console.error(`tests-ran: FAIL: could not read package.json for the workspace list: ${error.message}`);
+      return 1;
+    }
+    const found = workspacesFrom(manifest);
+    if (found.problem) {
+      console.error(`tests-ran: FAIL: ${found.problem}`);
+      return 1;
+    }
+    workspaces = found.workspaces;
   }
   let report;
   try {

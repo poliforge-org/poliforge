@@ -3,32 +3,52 @@
 //   node scripts/guards/boundaries.mjs
 // Its own tests: node scripts/guards/test-boundaries.mjs
 //
-// Two rules from AGENTS.md and decision 0003, enforced in code:
-// 1. Each external data source is reached from one module only. Its hosts, listed in
-//    packages/sources/registry.json, may appear only in code under that source's module folder.
-// 2. Only packages/db talks to the database. The database packages listed in the registry may be
-//    imported, and declared as dependencies, only under packages/db.
+// Two rules from AGENTS.md and decision 0003, enforced in code. Both are configured in
+// scripts/guards/boundaries.json.
+// 1. Each external data source is reached from one module only. A source's hosts may appear only
+//    in files under that source's module folder.
+// 2. Only packages/db talks to the database. The database packages may be imported, and declared
+//    as dependencies, only under packages/db.
 //
-// It reads code files tracked by git under apps/ and packages/, as text. Like the other guards it
-// has no dependencies, so its limits are those of text matching: a host assembled from pieces at
-// run time ("openstates" + ".org") or a dynamic import of a computed name gets past it. Reviewers
-// still read any new network call or database import.
+// It reads every file tracked by git, anywhere in the repository (root files and scripts/
+// included), as text:
+// - hosts are looked for in code, HTML, JSON and YAML files;
+// - imports are looked for in code files;
+// - dependencies are looked for in every package.json.
+// Documentation (Markdown) may mention hosts. Skipped: this guard's config, package-lock.json
+// (dependencies are checked in package.json), and this guard's own tests, which hold sample
+// imports and hosts on purpose.
 //
-// It fails, rather than passing, when it has nothing to check: no registry, an empty registry, or
-// no code files found. A check that silently stops checking is the worst kind of bug.
+// Like the other guards it has no dependencies, so its limits are those of text matching: a host
+// assembled from pieces at run time ("bills.example" + ".org"), or a dynamic import of a computed
+// name, gets past it. Reviewers still read any new network call or database import.
+//
+// It fails, rather than passing, when it has nothing to check: no config, an empty config, or no
+// code files. A check that silently stops checking is the worst kind of bug.
 
 import { execFileSync } from 'node:child_process';
 import { readFileSync, realpathSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const REGISTRY_PATH = 'packages/sources/registry.json';
+export const CONFIG_PATH = 'scripts/guards/boundaries.json';
 const CODE_FILE = /\.(?:[cm]?[jt]s|[jt]sx)$/;
+const HOST_FILE = /\.(?:[cm]?[jt]s|[jt]sx|html?|json|ya?ml)$/;
+const SKIPPED = (path) =>
+  path === CONFIG_PATH ||
+  path === 'package-lock.json' ||
+  path.endsWith('/package-lock.json') ||
+  /^scripts\/guards\/test-[^/]*$/.test(path);
 
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const under = (path, folder) => path === folder || path.startsWith(`${folder}/`);
 
-/** A pattern that finds a host as a whole name: openstates.org in v3.openstates.org, not in xopenstates.org. */
+/** Whether a file is one the guard reads at all. */
+export function isScanned(path) {
+  return !SKIPPED(path) && (HOST_FILE.test(path) || path === 'package.json' || path.endsWith('/package.json'));
+}
+
+/** A pattern that finds a host as a whole name: bills.example.org in v3.bills.example.org, not in xbills.example.org. */
 export function hostPattern(host) {
   return new RegExp(`(?:^|[^A-Za-z0-9-])${escape(host)}(?![A-Za-z0-9-])`, 'i');
 }
@@ -39,15 +59,15 @@ export function importPattern(pkg) {
   return new RegExp(`(?:\\bfrom\\s*${name}|\\bimport\\s*\\(\\s*${name}|\\bimport\\s+${name}|\\brequire\\s*\\(\\s*${name})`);
 }
 
-/** Validates the parsed registry. Returns a list of problems (empty when it's usable). */
-export function checkRegistry(registry) {
+/** Validates the parsed config. Returns a list of problems (empty when it's usable). */
+export function checkConfig(config) {
   const problems = [];
-  if (registry === null || typeof registry !== 'object') {
-    return ['the registry is not a JSON object'];
+  if (config === null || typeof config !== 'object') {
+    return ['the config is not a JSON object'];
   }
-  const { sources, database } = registry;
+  const { sources, database } = config;
   if (!Array.isArray(sources) || sources.length === 0) {
-    problems.push('the registry lists no sources');
+    problems.push('the config lists no sources');
   } else {
     for (const s of sources) {
       if (typeof s?.name !== 'string' || typeof s?.module !== 'string' || !s.module.startsWith('packages/sources/')) {
@@ -64,22 +84,22 @@ export function checkRegistry(registry) {
     database.packages.length === 0 ||
     !database.packages.every((p) => typeof p === 'string' && p.length > 0)
   ) {
-    problems.push('the registry needs a database module and a list of database packages');
+    problems.push('the config needs a database module and a list of database packages');
   }
   return problems;
 }
 
 /**
- * Checks files against the registry. `files` maps a repository-relative path to its text.
- * Returns a list of problems (empty when every rule holds).
+ * Checks files against the config. `files` maps a repository-relative path to its text; files
+ * the guard doesn't read are ignored. Returns a list of problems (empty when every rule holds).
  */
-export function checkFiles(files, registry) {
+export function checkFiles(files, config) {
   const problems = [];
   for (const [path, text] of files) {
-    if (path === REGISTRY_PATH) continue;
+    if (!isScanned(path)) continue;
 
-    if (CODE_FILE.test(path)) {
-      for (const source of registry.sources) {
+    if (HOST_FILE.test(path)) {
+      for (const source of config.sources) {
         if (under(path, source.module)) continue;
         for (const host of source.hosts) {
           if (hostPattern(host).test(text)) {
@@ -87,16 +107,17 @@ export function checkFiles(files, registry) {
           }
         }
       }
-      if (!under(path, registry.database.module)) {
-        for (const pkg of registry.database.packages) {
-          if (importPattern(pkg).test(text)) {
-            problems.push(`${path} imports ${pkg}; only ${registry.database.module}/ may use the database`);
-          }
+    }
+
+    if (CODE_FILE.test(path) && !under(path, config.database.module)) {
+      for (const pkg of config.database.packages) {
+        if (importPattern(pkg).test(text)) {
+          problems.push(`${path} imports ${pkg}; only ${config.database.module}/ may use the database`);
         }
       }
     }
 
-    if (path.endsWith('package.json') && !under(path, registry.database.module)) {
+    if ((path === 'package.json' || path.endsWith('/package.json')) && !under(path, config.database.module)) {
       let manifest;
       try {
         manifest = JSON.parse(text);
@@ -105,9 +126,9 @@ export function checkFiles(files, registry) {
         continue;
       }
       for (const field of ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies']) {
-        for (const pkg of registry.database.packages) {
+        for (const pkg of config.database.packages) {
           if (manifest?.[field] && Object.hasOwn(manifest[field], pkg)) {
-            problems.push(`${path} depends on ${pkg}; only ${registry.database.module}/ may use the database`);
+            problems.push(`${path} depends on ${pkg}; only ${config.database.module}/ may use the database`);
           }
         }
       }
@@ -118,42 +139,37 @@ export function checkFiles(files, registry) {
 
 function main() {
   const root = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
-  const problems = [];
 
-  let registry;
+  let config;
   try {
-    registry = JSON.parse(readFileSync(join(root, REGISTRY_PATH), 'utf8'));
+    config = JSON.parse(readFileSync(join(root, CONFIG_PATH), 'utf8'));
   } catch (error) {
-    console.error(`boundaries: FAIL: could not read ${REGISTRY_PATH}: ${error.message}`);
+    console.error(`boundaries: FAIL: could not read ${CONFIG_PATH}: ${error.message}`);
     return 1;
   }
-  problems.push(...checkRegistry(registry));
-  if (problems.length > 0) {
-    for (const p of problems) console.error(`boundaries: FAIL: ${p}`);
+  const configProblems = checkConfig(config);
+  if (configProblems.length > 0) {
+    for (const p of configProblems) console.error(`boundaries: FAIL: ${p}`);
     return 1;
   }
 
   // execFileSync throws if git fails, so a git error stops the guard instead of leaving it an empty
   // list to pass. -z keeps unusual paths unquoted.
-  const listed = execFileSync('git', ['ls-files', '-z', '--', 'apps', 'packages'], { cwd: root, encoding: 'utf8' })
-    .split('\0')
-    .filter(Boolean);
+  const listed = execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8' }).split('\0').filter(Boolean);
   const files = new Map();
   for (const path of listed) {
-    if (CODE_FILE.test(path) || path.endsWith('package.json')) {
-      files.set(path, readFileSync(join(root, path), 'utf8'));
-    }
+    if (isScanned(path)) files.set(path, readFileSync(join(root, path), 'utf8'));
   }
   const codeFiles = [...files.keys()].filter((p) => CODE_FILE.test(p)).length;
   if (codeFiles === 0) {
-    console.error('boundaries: FAIL: found no code files under apps/ or packages/; the guard would check nothing');
+    console.error('boundaries: FAIL: found no code files to check; the guard would check nothing');
     return 1;
   }
 
-  problems.push(...checkFiles(files, registry));
+  const problems = checkFiles(files, config);
   for (const p of problems) console.error(`boundaries: FAIL: ${p}`);
   if (problems.length > 0) return 1;
-  console.log(`boundaries: ${codeFiles} code file(s) checked; every source and the database stay behind their modules.`);
+  console.log(`boundaries: ${files.size} file(s) checked; every source and the database stay behind their modules.`);
   return 0;
 }
 

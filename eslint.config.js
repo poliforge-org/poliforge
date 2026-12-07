@@ -18,7 +18,7 @@ export default tseslint.config(
   {
     // Config files outside any TypeScript project, and the Node guard scripts.
     files: ['*.{js,ts}', 'apps/*/vite.config.ts', 'scripts/**/*.mjs'],
-    extends: [tseslint.configs.disableTypeChecked],
+    extends: [tseslint.configs.base, tseslint.configs.disableTypeChecked],
     languageOptions: { globals: globals.node },
   },
 );

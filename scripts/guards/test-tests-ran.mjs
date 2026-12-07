@@ -8,11 +8,11 @@
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkReport } from './tests-ran.mjs';
+import { checkReport, workspacesFrom } from './tests-ran.mjs';
 
 const script = fileURLToPath(new URL('./tests-ran.mjs', import.meta.url));
 const root = '/repo';
@@ -111,8 +111,20 @@ test('something that is not a Vitest report fails', () => {
   expectProblem({ testResults: [] }, /no numTotalTests/);
 });
 
+test('reads the workspace list from package.json', () => {
+  assert.deepEqual(workspacesFrom({ workspaces: ['apps/web', 'apps/api/'] }), { workspaces: ['apps/web', 'apps/api'] });
+});
+
+test('refuses a missing, empty or globbed workspace list', () => {
+  assert.ok(workspacesFrom({}).problem);
+  assert.ok(workspacesFrom({ workspaces: [] }).problem);
+  assert.match(workspacesFrom({ workspaces: ['apps/*'] }).problem, /without globs: apps\/\*/);
+});
+
 // The command line, the way CI runs it.
-const dir = mkdtempSync(join(tmpdir(), 'tests-ran-'));
+// realpathSync: on macOS the temporary folder is under a symlink (/var -> /private/var), and the
+// child process sees the real path.
+const dir = realpathSync(mkdtempSync(join(tmpdir(), 'tests-ran-')));
 const run = (args) => spawnSync(process.execPath, [script, ...args], { cwd: dir, encoding: 'utf8' });
 try {
   test('the command fails when the report file is missing', () => {
@@ -134,9 +146,25 @@ try {
     assert.match(r.stderr, /no tests ran/);
   });
 
-  test('the command refuses to run without workspaces to check', () => {
+  test('the command refuses to run without a report', () => {
+    assert.equal(run([]).status, 2);
+  });
+
+  test('with no workspaces named, it fails when package.json is missing', () => {
     writeFileSync(join(dir, 'ok.json'), JSON.stringify(good));
-    assert.equal(run([join(dir, 'ok.json')]).status, 2);
+    const r = run([join(dir, 'ok.json')]);
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /could not read package.json/);
+  });
+
+  test('with no workspaces named, it checks every workspace in package.json', () => {
+    writeFileSync(join(dir, 'package.json'), JSON.stringify({ workspaces: ['apps/web', 'apps/api'] }));
+    const onlyWeb = report([{ ...file('x', 'passed'), name: join(dir, 'apps/web/src/App.test.tsx') }]);
+    writeFileSync(join(dir, 'web-only.json'), JSON.stringify(onlyWeb));
+    const r = run([join(dir, 'web-only.json')]);
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /no tests ran in apps\/api/);
+    rmSync(join(dir, 'package.json'));
   });
 
   test('the command passes a good run', () => {

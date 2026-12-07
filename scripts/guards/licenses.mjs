@@ -94,7 +94,7 @@ export function checkLockfile(lock) {
     const license = entry?.license;
     if (!licenseAllowed(license)) {
       problems.push(`${path}: license ${JSON.stringify(license ?? null)} is not on the allowed list`);
-    } else if (typeof license === 'string' && [...NOTE].some((n) => license.includes(n))) {
+    } else if ((license.match(/[^\s()]+/g) ?? []).some((id) => NOTE.has(id))) {
       notes.push(`${path}: ${license}`);
     }
   }

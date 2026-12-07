@@ -15,12 +15,14 @@
     "setup": "npm ci --ignore-scripts",
     "dev:api": "npm run dev --workspace apps/api",
     "dev:web": "npm run dev --workspace apps/web",
-    "typecheck": "tsc --build",
+    "typecheck": "npm run typecheck --workspaces",
     "lint": "eslint .",
     "test": "vitest run",
+    "test:ci": "vitest run --reporter=default --reporter=json --outputFile=test-results.json && node scripts/guards/tests-ran.mjs test-results.json",
     "build": "npm run build --workspaces",
+    "check:bundle": "node scripts/guards/bundle-secrets.mjs",
     "guards": "bash scripts/guards/run-all.sh",
-    "check": "npm run typecheck && npm run lint && npm test && npm run build && npm run guards"
+    "check": "npm run typecheck && npm run lint && npm run test:ci && npm run build && npm run check:bundle && npm run guards"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

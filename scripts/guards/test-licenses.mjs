@@ -3,7 +3,14 @@
 //   node scripts/guards/test-licenses.mjs
 
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { checkLockfile, licenseAllowed } from './licenses.mjs';
+
+const script = fileURLToPath(new URL('./licenses.mjs', import.meta.url));
 
 let passed = 0;
 let failed = 0;
@@ -85,11 +92,42 @@ test('licenses worth noticing are reported as notes', () => {
   assert.deepEqual(r.notes, ['node_modules/css: MPL-2.0']);
 });
 
+test('a license id that only contains a noted one is not noted', () => {
+  const r = checkLockfile(lock({ 'node_modules/x': { license: 'MIT' }, 'node_modules/y': { license: '(MIT OR MPL-2.0)' } }));
+  assert.deepEqual(r.notes, ['node_modules/y: (MIT OR MPL-2.0)']);
+});
+
 test('a lockfile with nothing to check fails', () => {
   assert.notDeepEqual(checkLockfile(lock({ '': { name: 'poliforge' } })).problems, []);
   assert.notDeepEqual(checkLockfile({ lockfileVersion: 1, dependencies: {} }).problems, []);
   assert.notDeepEqual(checkLockfile(null).problems, []);
 });
+
+// The command line, the way CI runs it.
+const dir = mkdtempSync(join(tmpdir(), 'licenses-'));
+const run = () => spawnSync(process.execPath, [script], { cwd: dir, encoding: 'utf8' });
+try {
+  test('the command fails when package-lock.json is missing', () => {
+    const r = run();
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /could not read package-lock\.json/);
+  });
+
+  test('the command fails when package-lock.json is not JSON', () => {
+    writeFileSync(join(dir, 'package-lock.json'), '{ not json');
+    assert.equal(run().status, 1);
+  });
+
+  test('the command fails on a refused license and passes a clean lockfile', () => {
+    writeFileSync(join(dir, 'package-lock.json'), JSON.stringify(lock({ 'node_modules/bad': { license: 'SSPL-1.0' } })));
+    assert.equal(run().status, 1);
+    writeFileSync(join(dir, 'package-lock.json'), JSON.stringify(lock({ 'node_modules/ok': { license: 'MIT' } })));
+    const r = run();
+    assert.equal(r.status, 0, r.stderr);
+  });
+} finally {
+  rmSync(dir, { recursive: true, force: true });
+}
 
 console.log(`test-licenses: ${passed} passed, ${failed} failed.`);
 if (failed > 0 || passed === 0) {

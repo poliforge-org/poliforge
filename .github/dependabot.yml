@@ -8,6 +8,9 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    # A hijacked action release is the same risk as a hijacked npm package: wait a week.
+    cooldown:
+      default-days: 7
 
   - package-ecosystem: npm
     directory: /
@@ -19,7 +22,8 @@ updates:
     cooldown:
       default-days: 7
     groups:
-      # Type definitions and lint tooling change often and rarely break anything; one PR for all.
+      # All development tools (TypeScript, Vite, Vitest, ESLint, type definitions): minor and patch
+      # updates in one PR. Major updates and runtime dependencies still get their own PRs.
       dev-tooling:
         dependency-type: development
         update-types: [minor, patch]

@@ -25,7 +25,7 @@ describe the older multi-service plan; issue #13 rewrites them.
 
 ```bash
 npm run setup     # installs exactly what package-lock.json lists, with install scripts off
-npm run check     # typecheck, lint, tests, build and the repo guards: what CI runs
+npm run check     # the same npm scripts CI runs: typecheck, lint, tests, build and every guard
 ```
 
 Then `npm run dev:api` and, in another terminal, `npm run dev:web`.

@@ -1,5 +1,5 @@
 {
-  "comment": "Read by scripts/guards/boundaries.mjs. Each external data source is reached from one module only (AGENTS.md): its hosts may appear only in code under its module folder. Adding a source here needs its cost and terms stated in the PR, and the maintainer's approval.",
+  "comment": "Read by scripts/guards/boundaries.mjs. Each external data source is reached from one module only, and only packages/db uses the database (AGENTS.md, decision 0003). Adding a source here needs its cost and terms stated in the PR, and the maintainer's approval.",
   "sources": [
     {
       "name": "Open States",

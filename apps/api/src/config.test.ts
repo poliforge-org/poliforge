@@ -37,6 +37,10 @@ describe('readServerConfig', () => {
     expect(readServerConfig({})).toEqual({ host: '127.0.0.1', port: 3000 });
   });
 
+  it('treats a blank HOST or PORT as unset', () => {
+    expect(readServerConfig({ HOST: '  ', PORT: ' ' })).toEqual({ host: '127.0.0.1', port: 3000 });
+  });
+
   it('reads HOST and PORT', () => {
     expect(readServerConfig({ HOST: '0.0.0.0', PORT: '8080' })).toEqual({ host: '0.0.0.0', port: 8080 });
   });

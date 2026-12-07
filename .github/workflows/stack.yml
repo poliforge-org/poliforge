@@ -23,10 +23,16 @@ on:
 permissions:
   contents: read
 
+# A newer push to the same pull request or branch cancels the run it replaces.
+concurrency:
+  group: stack-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   stack:
     name: Stack
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -39,17 +45,19 @@ jobs:
           package-manager-cache: false
       - name: Install dependencies (lockfile only, no install scripts)
         run: npm ci --ignore-scripts
+      # Each step below is an npm script, and `npm run check` runs the same scripts locally, so CI
+      # and a contributor's machine can't drift apart.
       - name: Typecheck
         run: npm run typecheck
       - name: Lint
         run: npm run lint
-      - name: Test
-        run: npx vitest run --reporter=default --reporter=json --outputFile=test-results.json
-      - name: Check that every workspace ran tests
-        run: node scripts/guards/tests-ran.mjs test-results.json apps/web apps/api
+      # Runs Vitest with a JSON report, then tests-ran.mjs, which fails unless every workspace in
+      # package.json ran tests.
+      - name: Test, and check that every workspace ran tests
+        run: npm run test:ci
       - name: Build
         run: npm run build
       # Rebuilds the web app with a canary value for every variable in .env.example and fails if
       # any of them reaches the browser bundle.
       - name: Check that no environment value reaches the browser bundle
-        run: node scripts/guards/bundle-secrets.mjs
+        run: npm run check:bundle
