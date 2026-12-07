@@ -100,7 +100,7 @@ Code quality and security come before speed here.
 - **Before a PR leaves draft:**
   1. Run the full test suite, typecheck, lint and build locally, plus `scripts/guards/run-all.sh`
      (the repo-hygiene, boundaries and licenses guards, and every guard's tests). `npm run check`
-     runs all of these, using the same npm scripts CI runs. The PR description check runs only in
+     runs all of these, with the same commands CI runs. The PR description check runs only in
      CI.
   2. Run the **review in `docs/review.md`**: five lenses (security, privacy and data, correctness
      and tests, neutrality, maintainability), each done by a reviewer who didn't write the change.
