@@ -23,5 +23,10 @@ Thumbs.db
 # Local AI agent state that should not be published
 .claude/settings.local.json
 
-# Stack-specific entries (node_modules, __pycache__, build output) are added with the stack
-# decision record.
+# Stack (decision 0003): dependencies, build output, TypeScript build info and test reports.
+node_modules/
+dist/
+.tsbuild/
+*.tsbuildinfo
+coverage/
+test-results.json

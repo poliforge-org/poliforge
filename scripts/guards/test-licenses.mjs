@@ -1,0 +1,97 @@
+#!/usr/bin/env node
+// Tests for scripts/guards/licenses.mjs. Runs in CI (through run-all.sh) and locally:
+//   node scripts/guards/test-licenses.mjs
+
+import assert from 'node:assert/strict';
+import { checkLockfile, licenseAllowed } from './licenses.mjs';
+
+let passed = 0;
+let failed = 0;
+function test(name, fn) {
+  try {
+    fn();
+    passed += 1;
+  } catch (error) {
+    failed += 1;
+    console.log(`NOT OK: ${name}\n  ${error.message.split('\n').join('\n  ')}\n`);
+  }
+}
+
+test('common permissive licenses are allowed', () => {
+  for (const l of ['MIT', 'ISC', 'Apache-2.0', 'BSD-2-Clause', 'BSD-3-Clause', '0BSD', 'BlueOak-1.0.0']) {
+    assert.ok(licenseAllowed(l), l);
+  }
+});
+
+test('licenses incompatible with the AGPL, or unknown, are refused', () => {
+  for (const l of ['SSPL-1.0', 'BUSL-1.1', 'CC-BY-NC-4.0', 'Commons-Clause', 'UNLICENSED', 'SEE LICENSE IN LICENSE.txt', 'GPL-2.0-only']) {
+    assert.equal(licenseAllowed(l), false, l);
+  }
+});
+
+test('a missing or empty license is refused', () => {
+  assert.equal(licenseAllowed(undefined), false);
+  assert.equal(licenseAllowed(''), false);
+  assert.equal(licenseAllowed('   '), false);
+});
+
+test('OR needs one allowed choice', () => {
+  assert.ok(licenseAllowed('(MIT OR GPL-2.0-only)'));
+  assert.ok(licenseAllowed('SSPL-1.0 OR Apache-2.0'));
+  assert.equal(licenseAllowed('(SSPL-1.0 OR BUSL-1.1)'), false);
+});
+
+test('AND needs every part allowed', () => {
+  assert.ok(licenseAllowed('(MIT AND BSD-3-Clause)'));
+  assert.equal(licenseAllowed('(MIT AND SSPL-1.0)'), false);
+});
+
+test('nested expressions work', () => {
+  assert.ok(licenseAllowed('(MIT AND (ISC OR SSPL-1.0))'));
+  assert.equal(licenseAllowed('(MIT AND (BUSL-1.1 OR SSPL-1.0))'), false);
+});
+
+test('expressions it cannot read are refused', () => {
+  for (const l of ['(MIT', 'MIT)', 'MIT AND', 'OR MIT', 'MIT ISC', 'Apache-2.0 WITH LLVM-exception']) {
+    assert.equal(licenseAllowed(l), false, l);
+  }
+});
+
+const lock = (packages) => ({ lockfileVersion: 3, packages });
+
+test('a lockfile of allowed licenses passes, skipping our own project and workspace links', () => {
+  const r = checkLockfile(
+    lock({
+      '': { name: 'poliforge' },
+      'node_modules/@poliforge/api': { link: true, resolved: 'apps/api' },
+      'apps/api': { license: 'AGPL-3.0-or-later' },
+      'node_modules/a': { license: 'MIT' },
+    }),
+  );
+  assert.deepEqual(r.problems, []);
+  assert.equal(r.count, 2);
+});
+
+test('a package with a refused or missing license fails, naming it', () => {
+  const r = checkLockfile(lock({ 'node_modules/bad': { license: 'SSPL-1.0' }, 'node_modules/none': {} }));
+  assert.equal(r.problems.length, 2);
+  assert.match(r.problems.join('\n'), /node_modules\/bad: license "SSPL-1.0"/);
+  assert.match(r.problems.join('\n'), /node_modules\/none: license null/);
+});
+
+test('licenses worth noticing are reported as notes', () => {
+  const r = checkLockfile(lock({ 'node_modules/css': { license: 'MPL-2.0' } }));
+  assert.deepEqual(r.problems, []);
+  assert.deepEqual(r.notes, ['node_modules/css: MPL-2.0']);
+});
+
+test('a lockfile with nothing to check fails', () => {
+  assert.notDeepEqual(checkLockfile(lock({ '': { name: 'poliforge' } })).problems, []);
+  assert.notDeepEqual(checkLockfile({ lockfileVersion: 1, dependencies: {} }).problems, []);
+  assert.notDeepEqual(checkLockfile(null).problems, []);
+});
+
+console.log(`test-licenses: ${passed} passed, ${failed} failed.`);
+if (failed > 0 || passed === 0) {
+  process.exitCode = 1;
+}

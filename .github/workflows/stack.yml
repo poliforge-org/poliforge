@@ -1,0 +1,55 @@
+# Stack CI (decision 0003): typecheck, lint, tests, build, and the checks that only make sense
+# with dependencies installed. Require the "Stack" job as a status check on `main`, next to the
+# two Guards jobs.
+#
+# Security notes, because this repo is public (same rules as guards.yml):
+# - Triggered by `pull_request` and pushes to `main` only. Never pull_request_target, workflow_run,
+#   issue_comment, issues, discussion or discussion_comment.
+# - Every action is pinned to a full commit SHA (version in the trailing comment); Dependabot
+#   proposes bumps, and a person reviews them.
+# - Read-only permissions, no secrets, and checkout doesn't keep the token.
+# - Dependencies install from the lockfile with install scripts off (`npm ci --ignore-scripts`).
+#
+# A check that silently stops checking is the worst kind of bug: no step uses continue-on-error,
+# Vitest fails when it finds no test files, and tests-ran.mjs fails unless every workspace
+# actually ran tests.
+name: Stack
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  stack:
+    name: Stack
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          # No dependency cache: a shared cache is one more thing a pull request could try to
+          # poison, and installs are quick at this size.
+          package-manager-cache: false
+      - name: Install dependencies (lockfile only, no install scripts)
+        run: npm ci --ignore-scripts
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+      - name: Test
+        run: npx vitest run --reporter=default --reporter=json --outputFile=test-results.json
+      - name: Check that every workspace ran tests
+        run: node scripts/guards/tests-ran.mjs test-results.json apps/web apps/api
+      - name: Build
+        run: npm run build
+      # Rebuilds the web app with a canary value for every variable in .env.example and fails if
+      # any of them reaches the browser bundle.
+      - name: Check that no environment value reaches the browser bundle
+        run: node scripts/guards/bundle-secrets.mjs
