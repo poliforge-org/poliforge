@@ -52,7 +52,8 @@ The AI assistant also brings these requirements, all from `AGENTS.md`:
 
 **What older hardware means, checked 2026-12-06:**
 - Node.js 24 doesn't publish macOS builds for anything older than macOS 13.5, and later versions
-  are assumed to keep at least that minimum (the skeleton PR confirms it for Node 26). Node 22 still runs on Monterey, but its support ends on 2027-04-30.
+  are assumed to keep at least that minimum (the skeleton PR confirms it for Node 26). Node 22
+  still runs on Monterey, but its support ends on 2027-04-30.
 - Python's macOS installers support macOS 10.13 and later.
 - Docker Desktop supports only the current macOS and the two before it, so older macOS is
   unsupported.
