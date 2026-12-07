@@ -13,6 +13,11 @@ npm run dev:api            # from the repository root; restarts on change
 npm test                   # all tests, from the root
 ```
 
+In development, Node 26 runs the TypeScript in `src/` directly (it strips the types). TypeScript is
+set to `erasableSyntaxOnly`, so code Node can't run that way (enums, for example) fails the
+typecheck. `npm run build` compiles to `dist/` for production. `npm run typecheck` writes its
+bookkeeping to `.tsbuild/`, which is gitignored.
+
 By default it listens on `127.0.0.1:3000`, so a self-hosted install isn't reachable from other
 machines unless `HOST` is set on purpose. See `.env.example` at the root.
 

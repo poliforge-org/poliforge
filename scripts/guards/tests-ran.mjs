@@ -114,7 +114,7 @@ function main(argv) {
   if (problems.length > 0) {
     return 1;
   }
-  console.log(`tests-ran: ${report.numTotalTests} test(s) ran, in ${workspaces.join(', ')}.`);
+  console.log(`tests-ran: ${report.numPassedTests ?? report.numTotalTests} test(s) passed, with tests in every workspace (${workspaces.join(', ')}).`);
   return 0;
 }
 

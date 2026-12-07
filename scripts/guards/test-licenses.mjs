@@ -64,41 +64,76 @@ test('expressions it cannot read are refused', () => {
   }
 });
 
-const lock = (packages) => ({ lockfileVersion: 3, packages });
+// A synthetic registry tarball and hash, so entries pass the source checks unless a case changes them.
+const pkg = (license, extra = {}) => ({
+  license,
+  resolved: 'https://registry.npmjs.org/x/-/x-1.0.0.tgz',
+  integrity: 'sha512-AAAA',
+  ...extra,
+});
+const lock = (packages) => ({ lockfileVersion: 3, packages: { '': { name: 'poliforge', workspaces: ['apps/api'] }, ...packages } });
 
 test('a lockfile of allowed licenses passes, skipping our own project and workspace links', () => {
   const r = checkLockfile(
     lock({
-      '': { name: 'poliforge' },
       'node_modules/@poliforge/api': { link: true, resolved: 'apps/api' },
       'apps/api': { license: 'AGPL-3.0-or-later' },
-      'node_modules/a': { license: 'MIT' },
+      'node_modules/a': pkg('MIT'),
     }),
   );
   assert.deepEqual(r.problems, []);
-  assert.equal(r.count, 2);
+  assert.equal(r.count, 1);
+});
+
+test('AGPL is not allowed for dependencies, only for our own workspaces', () => {
+  const r = checkLockfile(lock({ 'node_modules/agpl': pkg('AGPL-3.0-or-later') }));
+  assert.match(r.problems.join('\n'), /node_modules\/agpl: license "AGPL-3.0-or-later" is not on the allowed list/);
+});
+
+test('a link to something other than a workspace is checked', () => {
+  const r = checkLockfile(lock({ 'node_modules/local': { link: true, resolved: '../elsewhere' } }));
+  assert.match(r.problems.join('\n'), /node_modules\/local: license null/);
+});
+
+test('a package from outside the npm registry fails', () => {
+  for (const resolved of ['https://evil.example.com/x.tgz', 'git+ssh://git@example.com/x.git', 'file:../x', undefined]) {
+    const r = checkLockfile(lock({ 'node_modules/x': pkg('MIT', { resolved }) }));
+    assert.match(r.problems.join('\n'), /not the npm registry/, String(resolved));
+  }
+});
+
+test('a registry look-alike host fails', () => {
+  const r = checkLockfile(lock({ 'node_modules/x': pkg('MIT', { resolved: 'https://registry.npmjs.org.evil.example/x.tgz' }) }));
+  assert.match(r.problems.join('\n'), /not the npm registry/);
+});
+
+test('a package without a sha512 integrity hash fails', () => {
+  for (const integrity of [undefined, 'sha1-AAAA', '']) {
+    const r = checkLockfile(lock({ 'node_modules/x': pkg('MIT', { integrity }) }));
+    assert.match(r.problems.join('\n'), /no sha512 integrity hash/, String(integrity));
+  }
 });
 
 test('a package with a refused or missing license fails, naming it', () => {
-  const r = checkLockfile(lock({ 'node_modules/bad': { license: 'SSPL-1.0' }, 'node_modules/none': {} }));
+  const r = checkLockfile(lock({ 'node_modules/bad': pkg('SSPL-1.0'), 'node_modules/none': pkg(undefined) }));
   assert.equal(r.problems.length, 2);
   assert.match(r.problems.join('\n'), /node_modules\/bad: license "SSPL-1.0"/);
   assert.match(r.problems.join('\n'), /node_modules\/none: license null/);
 });
 
 test('licenses worth noticing are reported as notes', () => {
-  const r = checkLockfile(lock({ 'node_modules/css': { license: 'MPL-2.0' } }));
+  const r = checkLockfile(lock({ 'node_modules/css': pkg('MPL-2.0') }));
   assert.deepEqual(r.problems, []);
   assert.deepEqual(r.notes, ['node_modules/css: MPL-2.0']);
 });
 
 test('a license id that only contains a noted one is not noted', () => {
-  const r = checkLockfile(lock({ 'node_modules/x': { license: 'MIT' }, 'node_modules/y': { license: '(MIT OR MPL-2.0)' } }));
+  const r = checkLockfile(lock({ 'node_modules/x': pkg('MIT'), 'node_modules/y': pkg('(MIT OR MPL-2.0)') }));
   assert.deepEqual(r.notes, ['node_modules/y: (MIT OR MPL-2.0)']);
 });
 
 test('a lockfile with nothing to check fails', () => {
-  assert.notDeepEqual(checkLockfile(lock({ '': { name: 'poliforge' } })).problems, []);
+  assert.notDeepEqual(checkLockfile(lock({})).problems, []);
   assert.notDeepEqual(checkLockfile({ lockfileVersion: 1, dependencies: {} }).problems, []);
   assert.notDeepEqual(checkLockfile(null).problems, []);
 });
@@ -119,9 +154,9 @@ try {
   });
 
   test('the command fails on a refused license and passes a clean lockfile', () => {
-    writeFileSync(join(dir, 'package-lock.json'), JSON.stringify(lock({ 'node_modules/bad': { license: 'SSPL-1.0' } })));
+    writeFileSync(join(dir, 'package-lock.json'), JSON.stringify(lock({ 'node_modules/bad': pkg('SSPL-1.0') })));
     assert.equal(run().status, 1);
-    writeFileSync(join(dir, 'package-lock.json'), JSON.stringify(lock({ 'node_modules/ok': { license: 'MIT' } })));
+    writeFileSync(join(dir, 'package-lock.json'), JSON.stringify(lock({ 'node_modules/ok': pkg('MIT') })));
     const r = run();
     assert.equal(r.status, 0, r.stderr);
   });

@@ -16,7 +16,8 @@ export default tseslint.config(
     },
   },
   {
-    // Config files outside any TypeScript project, and the Node guard scripts.
+    // Root config files, the Node guard scripts, and Vite's config. Vite's config is also in the web
+    // app's TypeScript project, but it runs in Node at build time, so it gets the Node rules here.
     files: ['*.{js,ts}', 'apps/*/vite.config.ts', 'scripts/**/*.mjs'],
     extends: [tseslint.configs.base, tseslint.configs.disableTypeChecked],
     languageOptions: { globals: globals.node },

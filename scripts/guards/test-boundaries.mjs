@@ -163,7 +163,7 @@ test('a database package in the root package.json fails', () => {
 });
 
 test('the guard reads the right files and skips the right ones', () => {
-  for (const path of ['ingest.ts', 'apps/web/index.html', 'x/package.json', 'package.json', 'scripts/a.mjs', 'c.yaml']) {
+  for (const path of ['ingest.ts', 'apps/web/index.html', 'x/package.json', 'package.json', 'scripts/a.mjs', 'c.yaml', 'scripts/fetch.sh', 'scripts/guards/test-licenses.mjs']) {
     assert.ok(isScanned(path), `should read ${path}`);
   }
   for (const path of [CONFIG_PATH, 'package-lock.json', 'scripts/guards/test-boundaries.mjs', 'README.md', '.env.example']) {

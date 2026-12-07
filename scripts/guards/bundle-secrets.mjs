@@ -12,8 +12,11 @@
 // 4. fails if the build fails, produces nothing, or contains any canary value.
 // Looking for values, not names, catches the leak that matters: a value copied into the bundle.
 //
-// Limit: it covers only the variables listed in .env.example, so every secret the code reads must
-// be listed there (the file's header says so).
+// Limits:
+// - It covers only the variables listed in .env.example, so every variable the code reads must be
+//   listed there (the file's header says so).
+// - It finds a value only as exact text. A value that is encoded (base64, say) or split up gets
+//   past it; reviewers still read any change to how the web app gets its settings.
 
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, realpathSync, rmSync, statSync } from 'node:fs';

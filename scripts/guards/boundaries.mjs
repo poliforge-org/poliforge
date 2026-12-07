@@ -12,11 +12,11 @@
 //
 // It reads every file tracked by git, anywhere in the repository (root files and scripts/
 // included), as text:
-// - hosts are looked for in code, HTML, JSON and YAML files;
+// - hosts are looked for in code, HTML, JSON, YAML and shell files;
 // - imports are looked for in code files;
 // - dependencies are looked for in every package.json.
 // Documentation (Markdown) may mention hosts. Skipped: this guard's config, package-lock.json
-// (dependencies are checked in package.json), and this guard's own tests, which hold sample
+// (dependencies are checked in package.json), and this guard's own test file, which holds sample
 // imports and hosts on purpose.
 //
 // Like the other guards it has no dependencies, so its limits are those of text matching: a host
@@ -33,14 +33,14 @@ import { fileURLToPath } from 'node:url';
 
 export const CONFIG_PATH = 'scripts/guards/boundaries.json';
 const CODE_FILE = /\.(?:[cm]?[jt]s|[jt]sx)$/;
-const HOST_FILE = /\.(?:[cm]?[jt]s|[jt]sx|html?|json|ya?ml)$/;
+const HOST_FILE = /\.(?:[cm]?[jt]s|[jt]sx|html?|json|ya?ml|sh)$/;
 const SKIPPED = (path) =>
   path === CONFIG_PATH ||
   path === 'package-lock.json' ||
   path.endsWith('/package-lock.json') ||
-  /^scripts\/guards\/test-[^/]*$/.test(path);
+  path === 'scripts/guards/test-boundaries.mjs';
 
-const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const escapeRegExp = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const under = (path, folder) => path === folder || path.startsWith(`${folder}/`);
 
 /** Whether a file is one the guard reads at all. */
@@ -50,12 +50,12 @@ export function isScanned(path) {
 
 /** A pattern that finds a host as a whole name: bills.example.org in v3.bills.example.org, not in xbills.example.org. */
 export function hostPattern(host) {
-  return new RegExp(`(?:^|[^A-Za-z0-9-])${escape(host)}(?![A-Za-z0-9-])`, 'i');
+  return new RegExp(`(?:^|[^A-Za-z0-9-])${escapeRegExp(host)}(?![A-Za-z0-9-])`, 'i');
 }
 
 /** A pattern that finds an import, re-export, dynamic import or require of a package or its subpaths. */
 export function importPattern(pkg) {
-  const name = `['"\`]${escape(pkg)}(?:/[^'"\`]*)?['"\`]`;
+  const name = `['"\`]${escapeRegExp(pkg)}(?:/[^'"\`]*)?['"\`]`;
   return new RegExp(`(?:\\bfrom\\s*${name}|\\bimport\\s*\\(\\s*${name}|\\bimport\\s+${name}|\\brequire\\s*\\(\\s*${name})`);
 }
 

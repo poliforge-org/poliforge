@@ -19,17 +19,6 @@ describe('requireEnv', () => {
     expect(() => requireEnv('EXAMPLE_KEY', { EXAMPLE_KEY: '' })).toThrow(ConfigError);
     expect(() => requireEnv('EXAMPLE_KEY', { EXAMPLE_KEY: '   ' })).toThrow(ConfigError);
   });
-
-  it('never puts a value in an error message', () => {
-    let message = '';
-    try {
-      readServerConfig({ PORT: FAKE_SECRET });
-    } catch (error) {
-      message = error instanceof Error ? error.message : String(error);
-    }
-    expect(message).toMatch(/PORT/);
-    expect(message).not.toContain(FAKE_SECRET);
-  });
 });
 
 describe('readServerConfig', () => {
@@ -43,6 +32,17 @@ describe('readServerConfig', () => {
 
   it('reads HOST and PORT', () => {
     expect(readServerConfig({ HOST: '0.0.0.0', PORT: '8080' })).toEqual({ host: '0.0.0.0', port: 8080 });
+  });
+
+  it('never puts an invalid value in its error message', () => {
+    let message = '';
+    try {
+      readServerConfig({ PORT: FAKE_SECRET });
+    } catch (error) {
+      message = error instanceof Error ? error.message : String(error);
+    }
+    expect(message).toMatch(/PORT/);
+    expect(message).not.toContain(FAKE_SECRET);
   });
 
   it.each(['0', '65536', '80.5', 'eighty', '-1'])('rejects PORT=%s', (port) => {
