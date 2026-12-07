@@ -1,5 +1,10 @@
 # PoliForge Architecture Overview
 
+> **Superseded.** This describes the April 2025 plan, which PoliForge no longer follows. The
+> current stack and architecture are in
+> [decision 0003](decisions/0003-stack.md). This page is kept as history until
+> [issue #13](https://github.com/poliforge-org/poliforge/issues/13) rewrites it.
+
 This document outlines the high-level architecture of **PoliForge**, a modular, microservice-based platform designed to support political campaigns through AI-powered automation, strategic intelligence, and civic infrastructure tooling.
 
 ---
