@@ -99,8 +99,9 @@ Code quality and security come before speed here.
 - Enforce rules in code where you can: a guard that scans the source beats a sentence here.
 - **Before a PR leaves draft:**
   1. Run the full test suite, typecheck, lint and build locally, plus `scripts/guards/run-all.sh`
-     (every guard and every guard's tests). `npm run check` runs all of these, the same way CI
-     does.
+     (the repo-hygiene, boundaries and licenses guards, and every guard's tests). `npm run check`
+     runs all of these, using the same npm scripts CI runs. The PR description check runs only in
+     CI.
   2. Run the **review in `docs/review.md`**: five lenses (security, privacy and data, correctness
      and tests, neutrality, maintainability), each done by a reviewer who didn't write the change.
   3. Fix every blocking finding, then record each lens's verdict and your responses under

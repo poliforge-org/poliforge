@@ -1,6 +1,6 @@
 # 0003: Stack and architecture
 
-- **Status:** proposed (the maintainer changes this to accepted when merging)
+- **Status:** accepted (merged in #29 on 2026-12-07; marked accepted in #34)
 - **Date:** 2026-12-06
 - **Decided by:** the maintainer (@Tyler-Pritchard)
 - **Issue:** [#3](https://github.com/poliforge-org/poliforge/issues/3); also closes
