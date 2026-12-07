@@ -18,11 +18,12 @@ updates:
       interval: weekly
     open-pull-requests-limit: 5
     ignore:
-      # typescript-eslint supports TypeScript only below 6.1 (its peer range, checked 2026-12-07),
-      # so a TypeScript major version can't be installed next to it and fails CI (see #33). Remove
-      # this once a typescript-eslint release supports the new major, and upgrade both together.
+      # typescript-eslint supports TypeScript only below 6.1 (its peer range ">=4.8.4 <6.1.0",
+      # checked 2026-12-07), so any TypeScript at 6.1 or above can't be installed next to it and
+      # fails CI (see #33). Patch updates within 6.0 still arrive. When a typescript-eslint release
+      # widens its range, raise or remove this limit and upgrade both together.
       - dependency-name: typescript
-        update-types: ["version-update:semver-major"]
+        versions: [">=6.1.0"]
     # Fresh releases are the usual target of a hijacked package. Waiting a week lets the
     # ecosystem catch one before it reaches this repo. Security updates aren't delayed.
     cooldown:
