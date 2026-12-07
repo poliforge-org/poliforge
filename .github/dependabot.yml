@@ -1,5 +1,6 @@
-# Keeps the commit-SHA pins in .github/workflows/ up to date. Package ecosystems (npm, pip, ...)
-# are added here once the stack decision record picks a stack.
+# Keeps the commit-SHA pins in .github/workflows/ and the npm dependencies (decision 0003) up to
+# date. Dependabot only proposes: a person reviews every update, and the licenses guard checks
+# each new package's license.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -7,3 +8,22 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    # A hijacked action release is the same risk as a hijacked npm package: wait a week.
+    cooldown:
+      default-days: 7
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    # Fresh releases are the usual target of a hijacked package. Waiting a week lets the
+    # ecosystem catch one before it reaches this repo. Security updates aren't delayed.
+    cooldown:
+      default-days: 7
+    groups:
+      # All development tools (TypeScript, Vite, Vitest, ESLint, type definitions): minor and patch
+      # updates in one PR. Major updates and runtime dependencies still get their own PRs.
+      dev-tooling:
+        dependency-type: development
+        update-types: [minor, patch]

@@ -1,0 +1,32 @@
+{
+  "comment": "Read by scripts/guards/boundaries.mjs. Each external data source is reached from one module only, and only packages/db uses the database (AGENTS.md, decision 0003). Adding a source here needs its cost and terms stated in the PR, and the maintainer's approval.",
+  "sources": [
+    {
+      "name": "Open States",
+      "module": "packages/sources/open-states",
+      "hosts": ["openstates.org"]
+    },
+    {
+      "name": "U.S. Census Bureau Geocoder",
+      "module": "packages/sources/census-geocoder",
+      "hosts": ["geocoding.geo.census.gov"]
+    },
+    {
+      "name": "Washington Secretary of State (election calendar)",
+      "module": "packages/sources/wa-sos",
+      "hosts": ["sos.wa.gov"]
+    }
+  ],
+  "database": {
+    "module": "packages/db",
+    "packages": [
+      "pg",
+      "postgres",
+      "drizzle-orm",
+      "drizzle-kit",
+      "@neondatabase/serverless",
+      "@electric-sql/pglite",
+      "better-sqlite3"
+    ]
+  }
+}

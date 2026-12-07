@@ -13,6 +13,11 @@ cd "$(git rev-parse --show-toplevel)"
 
 bash scripts/guards/repo-hygiene.sh
 
+# Guards over the stack's code and lockfile (decision 0003). Both read tracked files only and need
+# nothing installed, so they run here, in the required Repo hygiene job, as well as locally.
+node scripts/guards/boundaries.mjs
+node scripts/guards/licenses.mjs
+
 shopt -s nullglob
 tests=(scripts/guards/test-*)
 if [ "${#tests[@]}" -eq 0 ]; then
@@ -31,4 +36,4 @@ for t in "${tests[@]}"; do
   esac
 done
 
-echo "run-all: ${#tests[@]} test file(s) and the repo-hygiene guard passed."
+echo "run-all: ${#tests[@]} test file(s) and the repo-hygiene, boundaries and licenses guards passed."

@@ -1,0 +1,16 @@
+{
+  "name": "@poliforge/api",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/main.ts",
+    "start": "node dist/main.js",
+    "build": "tsc --project tsconfig.build.json",
+    "typecheck": "tsc --build"
+  },
+  "dependencies": {
+    "@hono/node-server": "2.1.11",
+    "hono": "4.13.23"
+  }
+}

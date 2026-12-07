@@ -12,6 +12,26 @@ PoliForge is a modular, AI-powered platform designed to empower grassroots candi
 
 ---
 
+## Run it locally
+
+PoliForge is one repository: a React web app (`apps/web`) and a Node.js API (`apps/api`), in
+TypeScript ([decision 0003](docs/decisions/0003-stack.md)). Some sections further down still
+describe the older multi-service plan; issue #13 rewrites them.
+
+**Easiest: the dev container.** Open the repository in VS Code with the Dev Containers extension
+(Docker needed), or in GitHub Codespaces. Everything below is already set up there.
+
+**Or natively**, with Node.js 26 (see `.nvmrc`):
+
+```bash
+npm run setup     # installs exactly what package-lock.json lists, with install scripts off
+npm run check     # the same npm scripts CI runs: typecheck, lint, tests, build and every guard
+```
+
+Then `npm run dev:api` and, in another terminal, `npm run dev:web`.
+
+---
+
 ## 🛍️ Project Overview
 
 PoliForge is built as a **microservice-oriented system**. Each service models a specific domain of a real political campaign — from strategic planning to constituent analysis, outreach coordination, and even counter-campaign strategy. By automating and simplifying critical processes, we aim to reduce the cost, complexity, and gatekeeping associated with running for office in the United States.
