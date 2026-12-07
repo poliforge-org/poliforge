@@ -11,8 +11,10 @@ outreach tools that well-funded campaigns already have. It is nonpartisan. Any l
 of any party or none, gets the same software. Its credibility depends on that being provably true,
 so neutrality and transparency are requirements here, not tone.
 
-**Status:** pre-alpha. The architecture is being redesigned as a single repository, and the stack
-is not chosen yet. Before assuming any framework, database or host, read `docs/decisions/`.
+**Status:** pre-alpha. The stack is chosen: TypeScript end to end (Vite + React, Hono on Node 26,
+PostgreSQL through Drizzle), in one repository. Read
+[`docs/decisions/0003-stack.md`](docs/decisions/0003-stack.md) before adding a framework,
+database, service or host.
 
 ## Working agreement
 
@@ -97,7 +99,9 @@ Code quality and security come before speed here.
 - Enforce rules in code where you can: a guard that scans the source beats a sentence here.
 - **Before a PR leaves draft:**
   1. Run the full test suite, typecheck, lint and build locally, plus `scripts/guards/run-all.sh`
-     (the repo-hygiene guard and every guard's tests).
+     (the repo-hygiene, boundaries and licenses guards, and every guard's tests). `npm run check`
+     runs all of these, with the same commands CI runs. The PR description check runs only in
+     CI.
   2. Run the **review in `docs/review.md`**: five lenses (security, privacy and data, correctness
      and tests, neutrality, maintainability), each done by a reviewer who didn't write the change.
   3. Fix every blocking finding, then record each lens's verdict and your responses under
