@@ -43,8 +43,8 @@ The AI assistant also brings these requirements, all from `AGENTS.md`:
   ([#18](https://github.com/poliforge-org/poliforge/issues/18)) will say where campaign data
   lives: a hosted service, the campaign's own cloud account, or the campaign's own machine. This
   stack must not rule out any of those.
-- **One maintainer reviews everything.** The main language must be one he reads fluently. He
-  reads TypeScript and Python fluently.
+- **One maintainer reviews everything.** The main language must be one the reviewer reads
+  fluently. Today that covers TypeScript and Python.
 - **Older hardware.** Contributors, the maintainer included, may develop on older machines, such
   as Macs that can't run anything newer than macOS 12 Monterey. Self-hosting campaigns may use
   older Windows machines.
@@ -57,8 +57,9 @@ The AI assistant also brings these requirements, all from `AGENTS.md`:
 - Docker Desktop supports only the current macOS and the two before it, so older macOS is
   unsupported.
 - Docker Desktop on Windows, with the WSL 2 backend, lists Windows 10 22H2 or Windows 11 23H2 or
-  later, Enterprise, Pro or Education edition, and 8 GB of RAM. Home edition isn't listed, so a
-  campaign laptop running Windows Home can't be assumed to run Docker.
+  later, Enterprise, Pro or Education edition, and 8 GB of RAM. The same page also says Home and
+  Education editions can run only Linux containers, which suggests Home works. Whether Docker is
+  realistic on a campaign's Home laptop is unclear from the source, and is left to #18.
 
 A TypeScript frontend needs Node in every option, so picking Python for the backend wouldn't
 remove the Node problem. The fix is the same in every option: develop inside a Linux container.
@@ -87,8 +88,10 @@ One repository with npm workspaces. Folders, not repositories:
 ### Local setup
 - **The supported path is the dev container** (`.devcontainer/`, Node 26 + Postgres). It works the
   same on older Macs (where native Node 26 won't install), on Windows with WSL 2, and in GitHub
-  Codespaces. Codespaces is free for personal accounts up to 120 hours of compute a month, counted
-  with a multiplier of 2 on a 2-core machine, so about 60 hours.
+  Codespaces. Codespaces is free for personal accounts up to 120 core hours a month, which is
+  about 60 hours on a 2-core machine.
+- **Node 26 is held in place** by `engines` in `package.json`, an `.nvmrc` file, and the dev
+  container image, so CI, the dev container and the host stay on the same version.
 - **Native setup** (Node 26 + a Postgres container) works on newer machines.
 - **One command** sets up and runs the tests in either path: `npm run setup`, then `npm test`.
   The skeleton PR makes this exact.
@@ -98,7 +101,10 @@ The stack has to run in each of these setups. Only the demo has a proposed defau
 campaigns' data lives is still open.
 - **Public demo** (synthetic data only), proposed default: Vercel Hobby for the app, with Neon
   Free for Postgres. Both are free. Vercel runs Hono with no extra configuration, and static files
-  are served from its CDN.
+  are served from its CDN. Vercel's terms allow Hobby only for personal or non-commercial use. A
+  free demo of an unfunded open-source project, with synthetic data, no ads and no payments, fits
+  that. If the project takes funding that pays people, or campaigns come to rely on the hosted
+  app, it moves to Vercel Pro ($20 per developer seat per month) or another host.
 - **Self-hosted:** Docker Compose with two services, the app and Postgres. No Kubernetes.
 - **Hosted service for campaigns:** waits on #18. Any host that runs a Node process and Postgres
   works, so the choice can be made on cost and terms.
@@ -115,15 +121,22 @@ in code: demo mode refuses real-data features rather than relying on a sentence 
 
 ### Addresses typed into the lookup (milestone 1)
 An address is personal data, even with no voter data around it.
-- It is sent to one third party only: the U.S. Census Bureau's Geocoder, to find the district.
-- It is never stored or logged, and never sent to analytics.
-- It travels in a request body, not in a URL, so it doesn't end up in access logs.
-- The skeleton's logging setup must make this easy to keep, and a test must check it once the
-  lookup exists.
+- **Who sees it.** The only third party it is sent to for processing is the U.S. Census Bureau's
+  Geocoder, to find the district. The host (and any CDN in front of it) sees it in transit, so
+  request-body logging stays off on the host.
+- **Browser to our API.** It travels in a POST request body. The web app never puts it in its own
+  route or query string, so it stays out of browser history, `Referer` headers and analytics.
+- **Our API to the Census Bureau.** The Geocoder's single-address lookup takes the address in a
+  GET query string, so the address does appear in a URL on that hop and may sit in the Census
+  Bureau's logs. The source module redacts the address from any URL it logs, and its errors never
+  echo the address back.
+- **Nothing kept.** It is never stored, logged or sent to analytics.
+- **Tested.** Once the lookup exists, a test checks the redaction and the error messages.
 
 ### Campaign isolation (milestone 2)
 Milestone 1 stores no campaign data, so nothing is built yet. Milestone 2 will enforce isolation
-in two layers, and a test will prove both.
+in two layers, and a test will prove both. What follows are constraints that milestone-2 decision
+records may refine but not weaken.
 
 **Layer 1: the application.**
 - Every function in `packages/db` that touches campaign data requires a campaign ID in its
@@ -138,8 +151,12 @@ in two layers, and a test will prove both.
   transaction (`SET LOCAL`, or `set_config(..., true)`), never for the whole session. Pooled
   connections are reused across requests, and a session-wide setting would carry one campaign's
   ID into another campaign's request.
+- The campaign ID comes only from the server-side authenticated session, never from anything the
+  client sends. It is passed as a bound parameter (`set_config('app.campaign_id', $1, true)`),
+  never written into the SQL text.
 - The app connects as a role that doesn't own the tables, isn't a superuser and doesn't have
-  `BYPASSRLS`, so the policies always apply to it.
+  `BYPASSRLS`, so the policies always apply to it. Migrations run as a separate owner role that
+  the running app never holds.
 - Drizzle declares the policies in the schema, so they're reviewed like code.
 - A guard will fail CI if a table with `campaign_id` lacks forced row-level security or a policy
   for any of the four commands (added in milestone 2).
@@ -167,7 +184,9 @@ SQLite would need its own decision record.
   - By default Vite exposes only variables prefixed `VITE_`, and none of those may be secret.
   - Vite's `envPrefix` and `define` settings can put other variables into the bundle, so they stay
     unset.
-  - The skeleton's build check fails if a name from `.env.example` appears in the built output.
+  - In CI, the web app is built with distinctive placeholder values for every variable in
+    `.env.example`. The build fails if any of those values appears in the output, which catches a
+    leaked value, not just a leaked name.
 - How campaigns' own model keys are stored (milestone 2) needs its own decision record.
 
 ### Adding a second language
@@ -196,7 +215,8 @@ dependencies. They run the same way locally and in CI (`bash scripts/guards/run-
   else, so they must not be "simplified" onto a dependency.
 - **Guards over the stack's own source code** (one module per source, database access, row-level
   security) may use the stack's dev dependencies, such as the TypeScript parser. Those jobs:
-  - install with `npm ci` from the lockfile;
+  - install with `npm ci --ignore-scripts` from the lockfile, so dependencies' install scripts
+    don't run;
   - get no secrets and read-only permissions;
   - have every dependency update reviewed by a person (Dependabot only proposes).
 - **The new stack CI follows the same rules:**
@@ -215,7 +235,8 @@ dependencies. They run the same way locally and in CI (`bash scripts/guards/run-
 
 - **Next.js (TypeScript, full-stack framework).** Mature, and native to Vercel. Lost on three
   counts.
-  - It's more framework than milestone 1 needs, and the maintainer knows plain React better.
+  - It's more framework than milestone 1 needs, and plain React is what the current reviewer
+    knows best.
   - It ships frequent security releases. On 2026-12-01 a release for 2026-12-15 was announced,
     fixing eight high-severity issues. Each one would be a forced upgrade for a single maintainer.
   - Running it anywhere other than Vercel works, but it's the less-trodden path.
@@ -237,9 +258,10 @@ dependencies. They run the same way locally and in CI (`bash scripts/guards/run-
   - **Neon Free:** the proposed demo default, as above.
   - **Supabase Free:** 500 MB database, pauses after a week without activity.
   - **Render Free:** free Postgres expires after 30 days.
-  - **Railway:** a simple Node + Postgres host. It disclosed a security incident on 2026-10-21
-    that exposed customer environment variables. That isn't disqualifying, but it's worth weighing
-    for a service that will hold campaigns' keys.
+  - **Railway:** a simple Node + Postgres host. In a security incident on 2026-10-20 to 21, an
+    attacker reached internal systems and some customers' environment variables were exposed (its
+    full incident report came out on 2026-11-10). That isn't disqualifying, but it's worth
+    weighing for a service that will hold campaigns' keys.
   - **Cloudflare Workers Free:** 100,000 requests a day and 10 ms of CPU per request. Tight for an
     API that queries a database.
   - None is ruled out for later. The stack runs on any of them.
@@ -270,15 +292,23 @@ dependencies. They run the same way locally and in CI (`bash scripts/guards/run-
 - Keep `packages/db` the only door to the database.
 - In milestone 2:
   - add the row-level-security guard and the isolation test;
-  - write decision records for demo-mode limits, storing campaigns' model keys, and defending
-    against prompt injection.
+  - write decision records for:
+    - demo-mode limits, including what is collected about people given demo access and how long
+      it is kept;
+    - storing campaigns' model keys;
+    - defending against prompt injection.
+
+    The last two are gates: no code that calls a model merges before both are accepted.
+  - extend the "Data kept" rule to logs and backups: how long each is kept, and that they hold no
+    campaign content.
 - Once this record is accepted, update the status line in `AGENTS.md` that says the stack "is not
   chosen yet". That file changes only with the maintainer's approval.
 
 **Revisit if:**
 - #18 decides campaign data lives on campaigns' own machines (consider SQLite, or a packaged
   desktop app);
-- Vercel's or Neon's free terms change so the demo no longer fits;
+- Vercel's or Neon's free terms change so the demo no longer fits, or the project takes funding
+  that pays people (Vercel Hobby is for non-commercial use only);
 - the maintainer's development setup stops working (Docker or the editor can no longer run on his
   hardware), in which case Codespaces becomes the default;
 - ingestion grows into real data processing (consider a Python job, via its own decision record);
@@ -290,6 +320,8 @@ All checked 2026-12-06.
 - Node.js v22 to v24 migration notes (macOS 13.5 minimum):
   https://nodejs.org/en/blog/migrations/v22-to-v24
 - Node.js releases: https://nodejs.org/about/releases/
+- Node.js release lines and end-of-life dates (Node 22: 2027-04-30):
+  https://nodesource.com/blog/nodejs-versions-lts-eol-outdated-release-risks
 - Using Python on macOS: https://docs.python.org/3/using/mac.html
 - Docker Desktop on Mac, system requirements:
   https://docs.docker.com/desktop/setup/install/mac-install/
