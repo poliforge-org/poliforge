@@ -1,6 +1,6 @@
 # 0002: Funding policy
 
-- **Status:** proposed (the maintainer changes this to accepted when merging)
+- **Status:** accepted (merged in #27 on 2026-12-04)
 - **Date:** 2026-12-04
 - **Decided by:** the maintainer (@Tyler-Pritchard)
 - **Issue:** [#24](https://github.com/poliforge-org/poliforge/issues/24)
