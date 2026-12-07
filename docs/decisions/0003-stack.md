@@ -51,8 +51,8 @@ The AI assistant also brings these requirements, all from `AGENTS.md`:
 - **AGPL-3.0-or-later** (decision 0001). Every dependency must have an AGPL-compatible license.
 
 **What older hardware means, checked 2026-12-06:**
-- Node.js 24 and later (including Node 26) don't publish macOS builds for anything older than
-  macOS 13.5. Node 22 still runs on Monterey, but its support ends on 2027-04-30.
+- Node.js 24 doesn't publish macOS builds for anything older than macOS 13.5, and later versions
+  are assumed to keep at least that minimum (the skeleton PR confirms it for Node 26). Node 22 still runs on Monterey, but its support ends on 2027-04-30.
 - Python's macOS installers support macOS 10.13 and later.
 - Docker Desktop supports only the current macOS and the two before it, so older macOS is
   unsupported.
@@ -160,14 +160,20 @@ from the start, and each can move into its own decision record if it grows.
 - The campaign ID comes only from the server-side authenticated session, never from anything the
   client sends.
 - Policies read the setting as `NULLIF(current_setting('app.campaign_id', true), '')`. An unset
-  campaign (missing on a new connection, or an empty string on a reused one) is then NULL, and
-  matches no rows instead of raising an error.
+  campaign (missing on a new connection, or an empty string on a reused one) is then NULL. Reads
+  then match no rows, and inserts and updates fail the policy check with an error. Both are the
+  safe outcome, and the isolation test expects them.
+- Views over campaign tables are created with `security_invoker = true`, and no `SECURITY
+  DEFINER` function touches a campaign table. Either would otherwise run as the owning role and
+  skip the policies.
+- The app role can't run DDL, so it can't turn row-level security off.
 - The app connects as a role that doesn't own the tables, isn't a superuser and doesn't have
   `BYPASSRLS`, so the policies always apply to it. Migrations run as a separate owner role that
   the running app never holds.
 - Drizzle declares the policies in the schema, so they're reviewed like code.
 - A guard will fail CI if a table with `campaign_id` lacks forced row-level security or a policy
-  for any of the four commands (added in milestone 2).
+  for any of the four commands, if a view over one lacks `security_invoker`, or if a `SECURITY
+  DEFINER` function touches one (added in milestone 2).
 
 **The test.**
 - It seeds two synthetic campaigns and proves that neither can read, change or delete the other's
@@ -228,7 +234,7 @@ dependencies. They run the same way locally and in CI (`bash scripts/guards/run-
   - get no secrets and read-only permissions;
   - have every dependency update reviewed by a person (Dependabot only proposes).
 - **The new stack CI follows the same rules:**
-  - actions are pinned to a full commit SHA;
+  - actions are pinned to a full commit SHA, and checkout uses `persist-credentials: false`;
   - permissions are read-only;
   - a test run that finds no tests fails, and no test step uses `continue-on-error`;
   - it uses none of these triggers: `pull_request_target`, `workflow_run`, `issue_comment`,
@@ -246,7 +252,8 @@ dependencies. They run the same way locally and in CI (`bash scripts/guards/run-
   - It's more framework than milestone 1 needs, and plain React is what the current reviewer
     knows best.
   - It ships frequent security releases. On 2026-12-01 a release for 2026-12-15 was announced,
-    fixing eight high-severity issues. Each one would be a forced upgrade for a single maintainer.
+    fixing eight high-severity issues among others. Each one would be a forced upgrade for a
+    single maintainer.
   - Running it anywhere other than Vercel works, but it's the less-trodden path.
   - Cost: free on Vercel Hobby, same as this choice.
 - **Python (FastAPI) backend + TypeScript frontend.** Python is natural for ingestion, and it
@@ -267,8 +274,10 @@ dependencies. They run the same way locally and in CI (`bash scripts/guards/run-
   - **Supabase Free:** 500 MB database, pauses after a week without activity.
   - **Render Free:** free Postgres expires after 30 days.
   - **Railway:** a simple Node + Postgres host. In a security incident on 2026-10-20 to 21, an
-    attacker reached internal systems and customers' environment variables were exposed; reports
-    put it at up to about 100,000 workspaces (its full incident report came out on 2026-11-10). That isn't disqualifying, but it's worth
+    attacker reached internal systems and decrypted some customers' environment variables.
+    Railway's own report (2026-11-10) gives an upper bound of about 100,000 workspaces (1.85%)
+    and says AI provider keys were the attacker's primary target, which is exactly what
+    PoliForge's hosted service will hold. That isn't disqualifying, but it's worth
     weighing for a service that will hold campaigns' keys.
   - **Cloudflare Workers Free:** 100,000 requests a day and 10 ms of CPU per request. Tight for an
     API that queries a database.
